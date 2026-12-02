@@ -106,13 +106,7 @@ class VMDisplayQemuMetalWindowController: VMDisplayQemuWindowController {
         if let fps = preferredFramesPerSecond {
             metalView.preferredFramesPerSecond = fps
         }
-        if isGuestScaledPanel {
-            // the only scaling left is the guest's own scaled mode on its panel, which a
-            // Retina Mac's display pipeline filters: nearest would distort it
-            renderer.changeUpscaler(.linear, downscaler: .linear)
-        } else {
-            renderer.changeUpscaler(displayConfig?.upscalingFilter.metalSamplerMinMagFilter ?? .linear, downscaler: displayConfig?.downscalingFilter.metalSamplerMinMagFilter ?? .linear)
-        }
+        renderer.changeUpscaler(displayConfig?.upscalingFilter.metalSamplerMinMagFilter ?? .linear, downscaler: displayConfig?.downscalingFilter.metalSamplerMinMagFilter ?? .linear)
         vmDisplay?.addRenderer(renderer) // can be nil if primary
         metalView.delegate = renderer
         metalView.inputDelegate = self
@@ -343,10 +337,7 @@ extension VMDisplayQemuMetalWindowController {
             }
             self.displaySize = size
             // the flag is only set once the transition to full screen is over, until then the window must not be resized
-            // an Intel Mac guest picks its mode (scaled or not) in Displays for the panel the
-            // window gave it: the window stays the panel, windowed as in full screen
-            if self.isFullScreen || window.styleMask.contains(.fullScreen) ||
-                (self.isDisplaySizeDynamic && self.isGuestScaledPanel) {
+            if self.isFullScreen || window.styleMask.contains(.fullScreen) {
                 _ = self.updateHostScaling(for: window, frameSize: window.frame.size)
             } else {
                 self.updateHostFrame(forGuestResolution: size)
@@ -440,12 +431,6 @@ extension VMDisplayQemuMetalWindowController {
     /// window only scales the image.
     private var isFixedGuestPanel: Bool {
         displayConfig?.hardware.rawValue == "apple-gfx-pci" && vmQemuConfig.system.architecture == .x86_64
-    }
-
-    /// Mac OS X Intel guests show the size the host gives them as a panel and list scaled
-    /// modes for it (VMsvga2 panel, apple-gfx helper): the guest chooses what fills it.
-    private var isGuestScaledPanel: Bool {
-        vmQemuConfig.isIntelMacGuest
     }
 
     fileprivate func updateGuestResolution(for window: NSWindow, frameSize: NSSize) -> NSSize {
