@@ -388,21 +388,7 @@ import Virtualization // for getting network interfaces
                     #endif
                 }
             }
-            if isRadeonUsed, let size = radeonBootSize {
-                // QemuVGADriver offers the boot size and smaller ones of its shape
-                f("-g")
-                f("\(size.0)x\(size.1)x32")
-            }
         }
-    }
-
-    /// Tiger and Leopard have no HiDPI: start them at the host screen's size in points, below
-    /// the notch (QemuVGADriver lists modes of that shape). A `-g` in the user's arguments wins.
-    private var radeonBootSize: (Int, Int)? {
-        guard userArgumentsGraphicSize == nil, let host = hostFullScreenPixelSize else {
-            return nil
-        }
-        return ((host.0 / host.2) & ~7, (host.1 / host.2) & ~1)
     }
 
     private var isGLSupported: Bool {
