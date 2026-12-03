@@ -343,6 +343,11 @@ import Virtualization // for getting network interfaces
                         "vgamem_mb=\(radeonVramMib)"
                         "renderer=metal"
                         "romfile=" // no ROM, OpenFirmware properties are set in boot-command
+                        if let size = radeonPanelSize {
+                            // the NDRV lists this size and smaller ones of its shape
+                            "xres=\(size.0)"
+                            "yres=\(size.1)"
+                        }
                     } else if isClassicMacAccelDisplay(display) {
                         // the PVMAC OpenGL stream lives in VRAM and needs at least 16 MiB
                         "vgamem_mb=\(max(displays[0].vgaRamMib ?? 0, Self.classicMacAccelMinVramMib))"
@@ -691,6 +696,15 @@ import Virtualization // for getting network interfaces
             return (1024, 768)
         }
         return (min(host.0 / host.2, 1600) & ~1, min(host.1 / host.2, 1200) & ~1)
+    }
+
+    /// Tiger and Leopard have no HiDPI: the host screen in points, below the notch, so a
+    /// mode fills it 1:1 in full screen on any Mac.
+    private var radeonPanelSize: (Int, Int)? {
+        guard let host = hostFullScreenPixelSize else {
+            return nil
+        }
+        return (host.0 / host.2, host.1 / host.2)
     }
 
     private func isRadeon(_ display: UTMQemuConfigurationDisplay) -> Bool {
