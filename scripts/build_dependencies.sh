@@ -964,7 +964,7 @@ build_d3d_drivers () {
 # display handoff for the sandboxed launcher). Skipped when the QEMU tree
 # does not carry the matching device/engine code.
 VIM_PASSTHROUGH_OPENGL_REPO="https://github.com/nfzerox/VirtualIntelMacOnAppleSilicon.git"
-VIM_PASSTHROUGH_OPENGL_COMMIT="2861da9e265e557aef90319e4451487ed1fed553"
+VIM_PASSTHROUGH_OPENGL_COMMIT="63a0b6072a418621364560c374aef8b36da2fd4b" # VirtualIntelMac 2.3.3
 fetch_vim_sources () {
     VIM_DIR="$(cd "${BUILD_DIR:?}" && pwd)/vim-passthrough-opengl"
     if [ -d "$VIM_DIR/Source" ]; then
@@ -978,7 +978,7 @@ fetch_vim_sources () {
         git remote add origin "$VIM_PASSTHROUGH_OPENGL_REPO"
         git sparse-checkout set Source/PassthroughOpenGL Source/scripts Source/prebuilt/PassthroughOpenGL/common \
             Source/vendor/qemu/include/hw/display Source/vendor/qemu/hw/display Source/vendor/source/VMsvga2 Source/probes Source/tools \
-            Source/HybridHypervisor
+            Source/HybridHypervisor Source/PassthroughVideo
         git fetch -q --depth 1 --filter=blob:none origin "$VIM_PASSTHROUGH_OPENGL_COMMIT"
         git checkout -q FETCH_HEAD
     )
@@ -1016,12 +1016,6 @@ build_vim_passthrough_opengl () {
         # packed vertex formats (INT_2_10_10_10_REV), as in the Mojave guest GL pair
         if ! patch -d "$DIR" -R --dry-run -s -f -p1 < "$QEMU_DIR/hw/display/vim-packed-vertex.patch" >/dev/null 2>&1; then
             patch -d "$DIR" -p1 < "$QEMU_DIR/hw/display/vim-packed-vertex.patch"
-        fi
-    fi
-    if [ -f "$QEMU_DIR/hw/display/vim-iosurface-rg-planes.patch" ]; then
-        # GL_RED/GL_RG IOSurface planes (VLC's biplanar 4:2:0 video), as in the guest GL pairs
-        if ! patch -d "$DIR" -R --dry-run -s -f -p1 < "$QEMU_DIR/hw/display/vim-iosurface-rg-planes.patch" >/dev/null 2>&1; then
-            patch -d "$DIR" -p1 < "$QEMU_DIR/hw/display/vim-iosurface-rg-planes.patch"
         fi
     fi
     # newer Xcode warnings must not fail the pinned sources
