@@ -187,6 +187,25 @@ for g in $NAMES leopard; do
   fi
   echo "    $g: $(ls "$D" | tr '\n' ' ')"
 done
+# TLSFix (modern HTTPS/TLS 1.3 for Tiger ... High Sierra). VirtualIntelMac builds it with its
+# period toolchain (Xcode 10 + old SDKs) and ships the result inside the app, not in the source
+# tree: take those files unchanged from the release asset (MIT), pinned by checksum, and let
+# Install-TLSFix.command do on the running guest what VirtualIntelMac's host installer does offline.
+TLS_ZIP_URL="https://github.com/nfzerox/VirtualIntelMacOnAppleSilicon/releases/download/2.3.3/VirtualIntelMac.2.3.3.zip"
+TLS_ZIP_SHA=ab9897cbd9ca1ee634af5ebe8b5ecb344f22d5f2b6b718500b0c2b10dfe2ab96   # VirtualIntelMac 2.3.3 release
+echo "==> Fetching TLSFix from the VirtualIntelMac 2.3.3 release"
+curl -sfL -o "$WORK/vim-release.zip" "$TLS_ZIP_URL"
+echo "$TLS_ZIP_SHA  $WORK/vim-release.zip" | shasum -a 256 -c - >/dev/null || { echo "VirtualIntelMac release checksum mismatch" >&2; exit 1; }
+TLS_DIR="Virtual Intel Mac/Virtual Intel Mac.app/Contents/Resources/Runtime/TLSFix"
+mkdir -p "$ISO/TLSFix"
+for f in Security Security-10.5 Security-10.4 cacert.pem curl-libressl curl-libressl-10.4 curl-wrapper curl-wrapper-10.4; do
+  unzip -q -j -o "$WORK/vim-release.zip" "$TLS_DIR/$f" -d "$ISO/TLSFix" || { echo "TLSFix file $f missing in the release" >&2; exit 1; }
+done
+rm -f "$WORK/vim-release.zip"
+chmod 755 "$ISO/TLSFix/"* ; chmod 644 "$ISO/TLSFix/cacert.pem"
+cp "$HERE/install-tlsfix.command" "$ISO/Install-TLSFix.command"
+cp "$HERE/tlsfix-fat.py" "$ISO/tlsfix-fat.py"
+chmod 755 "$ISO/Install-TLSFix.command"
 cp "$HERE/install.command" "$ISO/Install.command"
 chmod 755 "$ISO/Install.command"
 cp "$WORK/vim/LICENSE" "$ISO/LICENSE-VirtualIntelMac.txt"
