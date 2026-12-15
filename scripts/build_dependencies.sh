@@ -978,7 +978,7 @@ fetch_vim_sources () {
         git remote add origin "$VIM_PASSTHROUGH_OPENGL_REPO"
         git sparse-checkout set Source/PassthroughOpenGL Source/scripts Source/prebuilt/PassthroughOpenGL/common \
             Source/vendor/qemu/include/hw/display Source/vendor/qemu/hw/display Source/vendor/source/VMsvga2 Source/probes Source/tools \
-            Source/HybridHypervisor Source/PassthroughVideo
+            Source/HybridHypervisor Source/PassthroughVideo Source/PassthroughOpenCL
         git fetch -q --depth 1 --filter=blob:none origin "$VIM_PASSTHROUGH_OPENGL_COMMIT"
         git checkout -q FETCH_HEAD
     )

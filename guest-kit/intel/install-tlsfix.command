@@ -103,13 +103,17 @@ if [ -d /usr/share/aquatransport ] || grep -a -q aquatransport "$SEC"; then
   echo "change how Security.framework talks to servers, and the shim here would copy its hook."
   exit 1
 fi
-if [ -x /usr/bin/csrutil ] && /usr/bin/csrutil status 2>/dev/null | grep -q enabled; then
-  echo "System Integrity Protection is on. Restart into Recovery (Cmd-R, or the OpenCore menu)"
-  echo "and run:  csrutil disable   -- then run this script again."
+if [ -f "$SECS" ] && [ ! -f "$BACKUP/Security" ]; then
+  echo "Security.framework was already replaced by another installer ($SECS exists) and there is"
+  echo "no backup of Apple's original here. Nothing was changed."
   exit 1
 fi
-if ! : >"$FW/.utm-write-test" 2>/dev/null; then
-  echo "Security.framework is not writable (is SIP on?). See above."; exit 1
+# The write itself is the test: csrutil's report also says "enabled" for parts of SIP that do
+# not matter here when an OpenCore configuration turns only some of them off.
+if ! touch "$FW/.utm-write-test" 2>/dev/null; then
+  echo "Security.framework is not writable: System Integrity Protection is on. Restart into"
+  echo "Recovery (Cmd-R, or the OpenCore menu), run:  csrutil disable   -- then run this again."
+  exit 1
 fi
 rm -f "$FW/.utm-write-test"
 
@@ -122,10 +126,14 @@ trap 'rm -rf "$W"' EXIT
 "$PY" "$FAT" patch-id "$BACKUP/Security" "$W/SecuritS" "$OLDID" "$NEWID"
 if [ "$GUEST" = tiger ]; then MODE=tiger; else MODE=other; fi
 "$PY" "$FAT" merge "$TLS/$SHIM" "$BACKUP/Security" "$W/Security" "$MODE"
+# The new install name breaks Apple's signature on SecuritS. The shim's slices come signed from
+# VirtualIntelMac and the PowerPC ones keep Apple's signature, so the merged file is left alone.
 if [ "$SIGN" = yes ]; then
   /usr/bin/codesign --force --sign - "$W/SecuritS"
-  /usr/bin/codesign --force --sign - "$W/Security"
 fi
+
+# From here until the new framework is proven to load, any failure puts Apple's original back.
+trap 'rc=$?; trap - EXIT; rm -rf "$W"; [ "$rc" = 0 ] || { echo "Putting the original files back."; restore_original; }; exit "$rc"' EXIT
 
 cp "$W/SecuritS" "$FW/SecuritS.new"
 chown root:wheel "$FW/SecuritS.new"; chmod 755 "$FW/SecuritS.new"
@@ -141,8 +149,7 @@ chown root:wheel "$RES/VIMTLSFixEnabled"; chmod 644 "$RES/VIMTLSFixEnabled"
 
 # A new process must load the shim and still reach Apple's original through SecuritS.
 if ! /usr/bin/security list-keychains >/dev/null 2>&1; then
-  echo "The patched Security.framework does not load; putting Apple's original back."
-  restore_original
+  echo "The patched Security.framework does not load."
   exit 1
 fi
 
