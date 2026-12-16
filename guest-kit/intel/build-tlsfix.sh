@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds VirtualIntelMac's TLSFix (guest Security.framework shims and curl) from its pinned
+# Builds VirtualIntelMac's TLSFix (the guest Security.framework shims) from its pinned
 # source with tlsfix-bind-host.patch: 2.3.3 accepted a certificate it had verified for one host
 # on any other host, so its prebuilt shims cannot be shipped.
 #
@@ -49,8 +49,16 @@ python3 "$WORK/vim/Source/scripts/build-tlsfix.py" --output "$WORK/out" --jobs "
   > "$WORK/log" 2>&1 || { grep -n -i 'error\|undefined\|not found' "$WORK/log" | tail -40 >&2; tail -60 "$WORK/log" >&2; exit 1; }
 grep -n 'TLSFix/tlsfix_macos.*warning' "$WORK/log" || true
 
+# curl verifies by itself and never had the fault. Xcode 16 links programs with LC_MAIN, which
+# 10.6 and 10.7 cannot start, so the curl pairs are VirtualIntelMac's own from its release.
+ZIP_URL="https://github.com/nfzerox/VirtualIntelMacOnAppleSilicon/releases/download/2.3.3/VirtualIntelMac.2.3.3.zip"
+ZIP_SHA=ab9897cbd9ca1ee634af5ebe8b5ecb344f22d5f2b6b718500b0c2b10dfe2ab96   # VirtualIntelMac 2.3.3 release
+echo "==> Taking curl from the VirtualIntelMac 2.3.3 release"
+curl -sfL -o "$WORK/release.zip" "$ZIP_URL"
+echo "$ZIP_SHA  $WORK/release.zip" | shasum -a 256 -c - >/dev/null || { echo "VirtualIntelMac release checksum mismatch" >&2; exit 1; }
 mkdir -p "$OUT"
-for f in Security Security-10.5 Security-10.4 cacert.pem curl-libressl curl-libressl-10.4 curl-wrapper curl-wrapper-10.4; do
-  cp "$WORK/out/$f" "$OUT/"
+for f in curl-libressl curl-libressl-10.4 curl-wrapper curl-wrapper-10.4; do
+  unzip -q -j -o "$WORK/release.zip" "Virtual Intel Mac/Virtual Intel Mac.app/Contents/Resources/Runtime/TLSFix/$f" -d "$OUT"
 done
+for f in Security Security-10.5 Security-10.4 cacert.pem; do cp "$WORK/out/$f" "$OUT/"; done
 (cd "$OUT" && shasum -a 256 ./*)
