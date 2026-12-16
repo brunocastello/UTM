@@ -130,7 +130,7 @@ Apple's own `smbd` back and deletes those files.
 
 Mac OS X 10.4 to 10.13 cannot talk to most of today's websites (TLS 1.2/1.3, current root
 certificates). `Install-TLSFix.command` on the *UTM Guest Kit* disc installs VirtualIntelMac's
-TLSFix (MIT, taken unchanged from its 2.3.3 release): Security.framework's binary becomes a shim
+TLSFix (MIT, 2.3.3 rebuilt by `build-tlsfix.sh` with a fix: it trusted a certificate on any host): Security.framework's binary becomes a shim
 that keeps Apple's original beside it (`SecuritS`), a current root certificate bundle, and on
 Tiger to Lion, Mountain Lion and High Sierra a LibreSSL `curl` behind `/usr/bin/curl`. It is
 what VirtualIntelMac's installer does offline, done from inside the running guest.
