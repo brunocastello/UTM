@@ -30,11 +30,15 @@ struct UTMQemuConfigurationInput: Codable {
     /// If enabled, a host game controller is given to the guest as a USB gamepad (PowerPC Mac guests).
     var hasGameController: Bool = false
     
+    /// Camera given to an Intel Mac OS X guest, showing the host's cameras.
+    var macCamera: QEMUMacCamera = .disabled
+    
     enum CodingKeys: String, CodingKey {
         case usbBusSupport = "UsbBusSupport"
         case hasUsbSharing = "UsbSharing"
         case maximumUsbShare = "MaximumUsbShare"
         case hasGameController = "GameController"
+        case macCamera = "MacCamera"
     }
     
     init() {
@@ -46,6 +50,7 @@ struct UTMQemuConfigurationInput: Codable {
         hasUsbSharing = try values.decode(Bool.self, forKey: .hasUsbSharing)
         maximumUsbShare = try values.decode(Int.self, forKey: .maximumUsbShare)
         hasGameController = try values.decodeIfPresent(Bool.self, forKey: .hasGameController) ?? false
+        macCamera = try values.decodeIfPresent(QEMUMacCamera.self, forKey: .macCamera) ?? .disabled
     }
     
     func encode(to encoder: Encoder) throws {
@@ -54,6 +59,7 @@ struct UTMQemuConfigurationInput: Codable {
         try container.encode(hasUsbSharing, forKey: .hasUsbSharing)
         try container.encode(maximumUsbShare, forKey: .maximumUsbShare)
         try container.encode(hasGameController, forKey: .hasGameController)
+        try container.encode(macCamera, forKey: .macCamera)
     }
 }
 

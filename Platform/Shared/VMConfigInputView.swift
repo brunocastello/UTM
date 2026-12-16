@@ -20,6 +20,7 @@ struct VMConfigInputView: View {
     @Binding var config: UTMQemuConfigurationInput
     let hasUsbSupport: Bool
     var hasGameControllerSupport: Bool = false
+    var hasMacCameraSupport: Bool = false
 
     var body: some View {
         VStack {
@@ -49,6 +50,11 @@ struct VMConfigInputView: View {
                         Toggle(isOn: $config.hasGameController) {
                             Text("Use host game controller")
                         }
+                    }
+                }
+                if hasMacCameraSupport && config.usbBusSupport != .disabled {
+                    DetailedSection("Camera", description: "Gives the guest this Mac's cameras. A camera is on only while the guest uses it. Choose the camera the guest's Mac OS X version has a driver for.") {
+                        VMConfigConstantPicker("Camera", selection: $config.macCamera)
                     }
                 }
                 #endif
