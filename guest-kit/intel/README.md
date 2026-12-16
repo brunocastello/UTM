@@ -138,7 +138,8 @@ be off (see below). Undo: `sudo sh Install-Video.command --uninstall`.
 
 `Install-OpenCL.command`, on the *UTM Guest Kit* disc (10.6 to 10.13) and on the Mojave kit's disc,
 installs VirtualIntelMac 2.3.3's OpenCL 1.2: programs see the host Mac's GPU as an OpenCL device, beside
-Apple's CPU device. Install the graphics drivers first. It replaces OpenCL.framework's binary; SIP must
+Apple's CPU device. Install this kit's graphics drivers first, even over an earlier kit's: the script refuses older ones, which
+leave programs such as Photo Booth with a black picture. It replaces OpenCL.framework's binary; SIP must
 be off (see below). Undo: `sudo sh Install-OpenCL.command --uninstall`.
 
 ## Modern HTTPS (TLSFix)

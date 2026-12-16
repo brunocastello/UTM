@@ -66,6 +66,15 @@ fi
 [ -f "$CL/$SHIM" ] && [ -f "$FAT" ] || { echo "This kit has no OpenCL."; exit 1; }
 [ -x "$PY" ] || { echo "$PY is missing; OpenCL cannot be assembled."; exit 1; }
 [ -f "$FW/OpenCL" ] || { echo "This system has no OpenCL.framework."; exit 1; }
+# Programs that draw OpenCL results (Photo Booth, through Quartz Composer) ask the OpenGL context for
+# its share group. OpenGL engines from kits before VirtualIntelMac 2.3.3 have none to give, and those
+# programs then show a black picture.
+GLB=/System/Library/Frameworks/OpenGL.framework/Versions/A/Resources/GLEngine.bundle
+if ! cat "$GLB/GLEngine" "$GLB/GLEnginePassthrough" 2>/dev/null | grep -a -q VIMOpenCLRegisterGLShareGroup; then
+  echo "Install this kit's graphics drivers first (Install.command), restart, then run this again:"
+  echo "the OpenGL driver on this Mac is missing or older than this OpenCL."
+  exit 1
+fi
 if installed; then
   echo "This OpenCL is already installed. Run this script with --uninstall to remove it."
   exit 0
