@@ -5,7 +5,7 @@
 #
 # VirtualIntelMac builds it with Xcode 10. This runs its own build-tlsfix.py unchanged with
 # Xcode 16's clang and ld-classic, the last Apple linker that links i386, against the same
-# period SDKs. Xcode 26/27 runners cannot run it: use macos-15.
+# period SDKs. Xcode 26/27 runners cannot run it: use macos-15 or macos-15-intel.
 # Run:  ./build-tlsfix.sh outdir
 set -euo pipefail
 
