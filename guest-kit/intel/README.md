@@ -126,6 +126,14 @@ Not included. Earlier kits prepared the guest's SMB server for a UTM "Mac File S
 option that has been removed; running this kit's Install.command (or `--uninstall`) puts
 Apple's own `smbd` back and deletes those files.
 
+## Hardware video decoding
+
+`Install-Video.command` on the *UTM Guest Kit* disc (10.6 to 10.13) installs VirtualIntelMac
+2.3.3's decoder: programs that ask the system for hardware H.264 decoding get the host Mac's media
+engine. It needs the Hybrid Hypervisor; without it programs decode in software as before. It replaces
+VideoDecodeAcceleration.framework's binary and, from 10.8 on, adds a VideoToolbox plug-in. SIP must
+be off (see below). Undo: `sudo sh Install-Video.command --uninstall`.
+
 ## Modern HTTPS (TLSFix)
 
 Mac OS X 10.4 to 10.13 cannot talk to most of today's websites (TLS 1.2/1.3, current root
