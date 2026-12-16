@@ -129,6 +129,11 @@ if [ "$GUEST" = tiger ]; then MODE=tiger; else MODE=other; fi
 # The new install name breaks Apple's signature on SecuritS. The shim's slices come signed from
 # VirtualIntelMac and the PowerPC ones keep Apple's signature, so the merged file is left alone.
 if [ "$SIGN" = yes ]; then
+  # From Mavericks on, codesign finds its codesign_allocate only in Xcode's tools: use the kit's.
+  case "$GUEST" in
+    snowleopard|lion|mountainlion) ;;
+    *) CODESIGN_ALLOCATE="$TLS/codesign_allocate"; export CODESIGN_ALLOCATE ;;
+  esac
   /usr/bin/codesign --force --sign - "$W/SecuritS"
 fi
 

@@ -197,6 +197,10 @@ done
 echo "==> Adding TLSFix from $TLSFIX_DIR"
 mkdir -p "$ISO/TLSFix"
 for f in $TLSFIX_FILES; do cp "$TLSFIX_DIR/$f" "$ISO/TLSFix/"; done
+# Apple's codesign_allocate (APSL), which VirtualIntelMac ships for guests without Xcode's tools.
+git -C "$WORK/vim" checkout -q "$VIM_COMMIT" -- Source/vendor/guest-codesign
+cp "$WORK/vim/Source/vendor/guest-codesign/codesign_allocate" "$ISO/TLSFix/"
+cp "$WORK/vim/Source/vendor/guest-codesign/APPLE_LICENSE" "$ISO/LICENSE-codesign_allocate.txt"
 chmod 755 "$ISO/TLSFix/"* ; chmod 644 "$ISO/TLSFix/cacert.pem"
 cp "$HERE/install-tlsfix.command" "$ISO/Install-TLSFix.command"
 cp "$HERE/tlsfix-fat.py" "$ISO/tlsfix-fat.py"
