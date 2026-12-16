@@ -130,7 +130,7 @@ Apple's own `smbd` back and deletes those files.
 
 `Install-Video.command` on the *UTM Guest Kit* disc (10.6 to 10.13) installs VirtualIntelMac
 2.3.3's decoder: programs that ask the system for hardware H.264 decoding get the host Mac's media
-engine. It needs the Hybrid Hypervisor; without it programs decode in software as before. It replaces
+engine. It replaces
 VideoDecodeAcceleration.framework's binary and, from 10.8 on, adds a VideoToolbox plug-in. SIP must
 be off (see below). Undo: `sudo sh Install-Video.command --uninstall`.
 
