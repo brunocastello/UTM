@@ -168,7 +168,7 @@ A `-usbdevice keyboard` in *QEMU → Arguments* adds a second, generic keyboard;
 
 ## Mojave (Apple Paravirtualized Graphics)
 
-Mojave uses the **apple-gfx-pci** display instead of VMware SVGA, as in VirtualIntelMac 2.2.
+Mojave uses the **apple-gfx-pci** display instead of VMware SVGA, as in VirtualIntelMac.
 The installer itself runs on VMware SVGA (the VirtualIntelMac `mojave` OpenCore disk).
 
 ```sh
@@ -179,7 +179,7 @@ Output `MojaveGuestKit/`: `MojaveSupport.iso` (VirtualIntelMac's Mojave support 
 `Install.command`). The host side ships inside UTM.app, as in VirtualIntelMac:
 `Contents/Resources/pvg-donor` holds the ParavirtualizedGraphics binary that still speaks the
 Intel guest protocol and Mojave's libLLVM shader repair (`scripts/build_dependencies.sh`).
-The display helper is x86_64 and needs Rosetta.
+Rosetta is not needed.
 
 1. Install Mojave with the VMware SVGA display; reach the desktop.
 2. Insert `MojaveSupport.iso` in the removable CD drive, open **Install.command** in the guest,
