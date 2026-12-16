@@ -80,6 +80,20 @@ jobs:
             -a ${{ matrix.arch }} \
             -q "$GITHUB_WORKSPACE/qemu-patched"
 
+      # The app is compiled after ~1 h of dependencies: keep them, so that an
+      # app error does not cost that hour again.
+      - name: Pack dependencies
+        continue-on-error: true
+        run: tar -C UTM -czf sysroot.tgz sysroot-macOS-${{ matrix.arch }}
+
+      - name: Upload dependencies
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: sysroot-macOS-${{ matrix.arch }}
+          path: sysroot.tgz
+          retention-days: 3
+
       - name: Build UTM
         working-directory: UTM
         run: |
