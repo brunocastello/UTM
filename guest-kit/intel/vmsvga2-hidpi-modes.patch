@@ -1,5 +1,5 @@
 diff --git a/Source/scripts/build-opengl-kernel.py b/Source/scripts/build-opengl-kernel.py
-index 94f2b97..c31e8b1 100644
+index 94f2b97f..c31e8b1e 100644
 --- a/Source/scripts/build-opengl-kernel.py
 +++ b/Source/scripts/build-opengl-kernel.py
 @@ -53,13 +53,16 @@ def main():
@@ -43,10 +43,18 @@ index 94f2b97..c31e8b1 100644
          bundle=a.output/(name+'.kext')/'Contents';(bundle/'MacOS').mkdir(parents=True)
          # The supplied 9L30 IOGraphicsFamily is MH_OBJECT/i386. Darwin9
 diff --git a/Source/vendor/source/VMsvga2/FB/VMsvga2.cpp b/Source/vendor/source/VMsvga2/FB/VMsvga2.cpp
-index 1661fed..d2bbe96 100644
+index 1661fedd..05eb46b7 100644
 --- a/Source/vendor/source/VMsvga2/FB/VMsvga2.cpp
 +++ b/Source/vendor/source/VMsvga2/FB/VMsvga2.cpp
-@@ -60,6 +60,56 @@ OSDefineMetaClassAndStructors(VMsvga2, IOFramebuffer);
+@@ -37,6 +37,7 @@
+ #include <IOKit/IOTimerEventSource.h>
+ #include <IOKit/IODeviceTreeSupport.h>
+ #include <libkern/version.h>
++#include <IOKit/IONVRAM.h>
+ #include "VMsvga2.h"
+ #include "vmw_options_fb.h"
+ #include "VLog.h"
+@@ -60,6 +61,56 @@ OSDefineMetaClassAndStructors(VMsvga2, IOFramebuffer);
  
  #define FMT_D(x) static_cast<int>(x)
  #define FMT_U(x) static_cast<unsigned>(x)
@@ -103,7 +111,7 @@ index 1661fed..d2bbe96 100644
  #include "VMsvga2Panel.inc"
  #include "VMsvga2VBL.inc"
  
-@@ -148,6 +198,9 @@ DisplayModeEntry const* CLASS::GetDisplayMode(IODisplayModeID displayMode)
+@@ -148,6 +199,9 @@ DisplayModeEntry const* CLASS::GetDisplayMode(IODisplayModeID displayMode)
  		return &customMode;
  	if (displayMode >= 1 && displayMode <= NUM_DISPLAY_MODES)
  		return &modeList[displayMode - 1];
@@ -113,7 +121,7 @@ index 1661fed..d2bbe96 100644
  	LogPrintf(1, "%s: Bad mode ID=%d\n", __FUNCTION__, FMT_D(displayMode));
  	return 0;
  }
-@@ -410,7 +463,12 @@ IOReturn CLASS::getDisplayModes(IODisplayModeID* allDisplayModes)
+@@ -410,7 +464,12 @@ IOReturn CLASS::getDisplayModes(IODisplayModeID* allDisplayModes)
  	LogPrintf(2, "%s: \n", __FUNCTION__);
  	if (!allDisplayModes)
  		return kIOReturnBadArgument;
@@ -127,7 +135,7 @@ index 1661fed..d2bbe96 100644
  		*allDisplayModes = CUSTOM_MODE_ID;
  		return kIOReturnSuccess;
  	}
-@@ -421,7 +479,7 @@ IOReturn CLASS::getDisplayModes(IODisplayModeID* allDisplayModes)
+@@ -421,7 +480,7 @@ IOReturn CLASS::getDisplayModes(IODisplayModeID* allDisplayModes)
  IOItemCount CLASS::getDisplayModeCount()
  {
  	IOItemCount r;
@@ -136,7 +144,7 @@ index 1661fed..d2bbe96 100644
  	LogPrintf(3, "%s: mode count=%u\n", __FUNCTION__, FMT_U(r));
  	return r;
  }
-@@ -586,10 +644,13 @@ IOReturn CLASS::setAttribute(IOSelect attribute, uintptr_t value)
+@@ -586,10 +645,13 @@ IOReturn CLASS::setAttribute(IOSelect attribute, uintptr_t value)
  		LogPrintf(2, "%s: attr=%s value=%#08lx ret=%#08x\n",
  				  __FUNCTION__, &attr[0], value, r);
  	}
@@ -151,7 +159,7 @@ index 1661fed..d2bbe96 100644
  		CustomSwitchStepSet(keepCustomPanelMode() ? 0U : 2U);
  	}
  	if (attribute==kIOCapturedAttribute && m_panel_interrupt) {
-@@ -689,7 +750,7 @@ IOReturn CLASS::connectFlags(IOIndex connectIndex, IODisplayModeID displayMode,
+@@ -689,7 +751,7 @@ IOReturn CLASS::connectFlags(IOIndex connectIndex, IODisplayModeID displayMode,
  	// bits with this result. Inheriting Unsupported loses the default bit:
  	// IODisplay then supplies only Valid | Safe for every mode.
  	*flags = (mode->flags & kDisplayModeSafetyFlags) & ~kDisplayModeDefaultFlag;
@@ -160,7 +168,7 @@ index 1661fed..d2bbe96 100644
  		*flags |= kDisplayModeDefaultFlag;
  	return kIOReturnSuccess;
  }
-@@ -723,13 +784,18 @@ IOReturn CLASS::getInformationForDisplayMode(IODisplayModeID displayMode, IODisp
+@@ -723,13 +785,18 @@ IOReturn CLASS::getInformationForDisplayMode(IODisplayModeID displayMode, IODisp
  		// This virtual panel has a fixed driver-owned native preset, not a
  		// sensed external timing. Matching IOKit otherwise revalidates the
  		// EDID-less preset and drops its default bit during mode-list build.
@@ -181,7 +189,7 @@ index 1661fed..d2bbe96 100644
  			info->flags|=validForHiResFlag;
  	}
  	LogPrintf(2, "%s: mode ID=%d, max depth=%d, wxh=%ux%u, flags=%#x\n", __FUNCTION__,
-@@ -870,6 +936,19 @@ bool CLASS::hasDDCConnect(IOIndex connectIndex)
+@@ -870,6 +937,108 @@ bool CLASS::hasDDCConnect(IOIndex connectIndex)
  #pragma mark Custom Mode Methods
  #pragma mark -
  
@@ -198,10 +206,99 @@ index 1661fed..d2bbe96 100644
 +	return (m_panel_generation && fullListDuringSwitch()) ? CUSTOM_MODE_ID : m_panel_mode;
 +}
 +
++/*
++ * UTM: startup display mode. WindowServer saves the mode the user chooses
++ * with IOFBSetStartupDisplayModeAndDepth; a real Mac's framebuffer keeps it
++ * in NVRAM and comes up in it. Without it the system starts at the panel
++ * size and WindowServer switches to the saved mode while it starts, and on
++ * Mavericks the menu bar then stays transparent: its window is marked as
++ * waiting for a redraw by the switch and is never drawn again. Kept as the
++ * mode's size, since mode IDs follow the host's panel.
++ */
++#define UTM_STARTUP_MODE_KEY "utm-display-startup-mode"
++
++static IORegistryEntry* copyNVRAM(bool wait)
++{
++#if __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ >= 1060
++	if (wait) {
++		// The firmware's NVRAM driver can register after this framebuffer.
++		OSDictionary* matching = IOService::serviceMatching("IODTNVRAM");
++		if (matching) {
++			mach_timespec_t timeout = { 2U, 0 };
++			IOService* nvram = IOService::waitForService(matching, &timeout);
++			if (nvram)
++				nvram->retain();
++			return nvram;
++		}
++	}
++#endif
++	return IORegistryEntry::fromPath("/options", gIODTPlane);
++}
++
++IODisplayModeID CLASS::findStartupDisplayMode() const
++{
++	IORegistryEntry* nvram = copyNVRAM(true);
++	if (!nvram)
++		return 0;
++	OSData* saved = OSDynamicCast(OSData, nvram->getProperty(UTM_STARTUP_MODE_KEY));
++	uint32_t size[2] = { 0U, 0U };
++	if (saved && saved->getLength() == sizeof size)
++		memcpy(size, saved->getBytesNoCopy(), sizeof size);
++	nvram->release();
++	if (!size[0] || !size[1])
++		return 0;
++	// the size must still be listed: the host's panel may have changed
++	for (uint32_t i = 0U; i != m_num_active_modes; ++i) {
++		DisplayModeEntry const* mode = const_cast<CLASS*>(this)->GetDisplayMode(m_modes[i]);
++		if (mode && mode->width == size[0] && mode->height == size[1])
++			return m_modes[i];
++	}
++	if (m_panel_mode == CUSTOM_MODE_ID && customMode.width == size[0] && customMode.height == size[1])
++		return CUSTOM_MODE_ID;
++	LogPrintf(2, "%s: saved mode %ux%u is not listed\n", __FUNCTION__, size[0], size[1]);
++	return 0;
++}
++
++IOReturn CLASS::getStartupDisplayMode(IODisplayModeID* displayMode, IOIndex* depth)
++{
++	IODisplayModeID mode = findStartupDisplayMode();
++	if (!mode)
++		return kIOReturnUnsupported;
++	if (displayMode)
++		*displayMode = mode;
++	if (depth)
++		*depth = 0;
++	return kIOReturnSuccess;
++}
++
++IOReturn CLASS::setStartupDisplayMode(IODisplayModeID displayMode, IOIndex depth)
++{
++	DisplayModeEntry const* mode = GetDisplayMode(displayMode);
++	if (!mode || depth)
++		return kIOReturnBadArgument;
++	uint32_t size[2] = { mode->width, mode->height };
++	IORegistryEntry* nvram = copyNVRAM(false);
++	if (!nvram)
++		return kIOReturnUnsupported;
++	OSData* saved = OSDynamicCast(OSData, nvram->getProperty(UTM_STARTUP_MODE_KEY));
++	IOReturn result = kIOReturnSuccess;
++	// written only when it changes; the firmware stores it at shutdown
++	if (!saved || saved->getLength() != sizeof size || memcmp(saved->getBytesNoCopy(), size, sizeof size)) {
++		OSData* data = OSData::withBytes(size, sizeof size);
++		if (!data || !nvram->setProperty(UTM_STARTUP_MODE_KEY, data))
++			result = kIOReturnNotWritable;
++		if (data)
++			data->release();
++	}
++	nvram->release();
++	LogPrintf(2, "%s: %ux%u ret=%#x\n", __FUNCTION__, size[0], size[1], result);
++	return result;
++}
++
  bool CLASS::keepCustomPanelMode() const
  {
  	// The synthetic panel keeps the chosen custom mode in its mode list.
-@@ -1220,10 +1299,37 @@ bool CLASS::start(IOService* provider)
+@@ -1220,10 +1389,37 @@ bool CLASS::start(IOService* provider)
  	 *   ((modeList[i].width + 7U) & -8) * modeList[i].height <= (1U << 22)
  	 *   {limiting to GFB area <= 16MiB}
  	 */
@@ -242,8 +339,26 @@ index 1661fed..d2bbe96 100644
  	LogPrintf(3, "%s: Display mode count = %u: %ux%u.\n", __FUNCTION__, m_num_active_modes, max_w, max_h);
  	if (m_num_active_modes <= 2U) {
  		LogPrintf(1, "%s: Display mode count invalid %u.\n", __FUNCTION__, m_num_active_modes);
+@@ -1254,6 +1450,17 @@ bool CLASS::start(IOService* provider)
+ 	}
+ 	m_display_mode = TryDetectCurrentDisplayMode(3);
+ 	m_depth_mode = 0;
++	/*
++	 * UTM: come up in the mode saved as the startup mode, so WindowServer
++	 * starts in the user's resolution instead of switching to it.
++	 */
++	{
++	IODisplayModeID startup = findStartupDisplayMode();
++	if (startup && startup != m_display_mode) {
++		LogPrintf(2, "%s: startup display mode ID=%d\n", __FUNCTION__, FMT_D(startup));
++		setDisplayMode(startup, 0);
++	}
++	}
+ 	publishFramebufferLayout();
+ 	setupNativePanelInterrupt(provider);
+ 	scheduleRefreshTimer(1000U /* m_refresh_quantum_ms */);		// Added
 diff --git a/Source/vendor/source/VMsvga2/FB/VMsvga2.h b/Source/vendor/source/VMsvga2/FB/VMsvga2.h
-index d3a9dff..7833f8d 100644
+index d3a9dff1..7bcac1ae 100644
 --- a/Source/vendor/source/VMsvga2/FB/VMsvga2.h
 +++ b/Source/vendor/source/VMsvga2/FB/VMsvga2.h
 @@ -144,6 +144,8 @@ private:
@@ -255,8 +370,30 @@ index d3a9dff..7833f8d 100644
  	void EmitConnectChangedEvent();
  	void RestoreAllModes();
  	static void _RestoreAllModes(thread_call_param_t param0, thread_call_param_t param1);
+@@ -213,12 +215,19 @@ public:
+ 	IOReturn configureBackingInterrupt(OSObject*,void (*)(OSObject*));
+ 	void useAccelUpdates(bool state);
+ 
+-#if 0
++	/*
++	 * UTM: the mode the user chose survives a restart, as with a real Mac's
++	 * framebuffer, so the system starts in it (IOFramebuffer virtuals: the
++	 * vtable layout is unchanged).
++	 */
+ 	IOReturn getStartupDisplayMode(IODisplayModeID* displayMode, IOIndex* depth);
++	IOReturn setStartupDisplayMode(IODisplayModeID displayMode, IOIndex depth);
++	IODisplayModeID findStartupDisplayMode() const;
++
++#if 0
+ 	IOReturn getTimingInfoForDisplayMode(IODisplayModeID displayMode, IOTimingInformation* info);
+ 	IOReturn setDetailedTimings(OSArray* array);
+ 	IOReturn setGammaTable(UInt32 channelCount, UInt32 dataCount, UInt32 dataWidth, void* data);
+-	IOReturn setStartupDisplayMode(IODisplayModeID displayMode, IOIndex depth);
+ 	IOReturn validateDetailedTiming(void* description, IOByteCount descripSize);
+ #endif
+ };
 diff --git a/Source/vendor/source/VMsvga2/FB/VMsvga2Panel.inc b/Source/vendor/source/VMsvga2/FB/VMsvga2Panel.inc
-index 95e9de1..b496c68 100644
+index 95e9de1e..b496c685 100644
 --- a/Source/vendor/source/VMsvga2/FB/VMsvga2Panel.inc
 +++ b/Source/vendor/source/VMsvga2/FB/VMsvga2Panel.inc
 @@ -23,6 +23,8 @@ void CLASS::configureNativePanel(uint32_t max_width,uint32_t max_height)
@@ -280,7 +417,7 @@ index 95e9de1..b496c68 100644
      if (result==kIOReturnSuccess && output.width==width && output.height==height) {
          self->setProperty("VIMNativePanelAppliedWidth",static_cast<uint64_t>(width),32U);
 diff --git a/Source/vendor/source/VMsvga2/FB/common_fb.h b/Source/vendor/source/VMsvga2/FB/common_fb.h
-index ad37920..422a07b 100644
+index ad37920a..422a07b0 100644
 --- a/Source/vendor/source/VMsvga2/FB/common_fb.h
 +++ b/Source/vendor/source/VMsvga2/FB/common_fb.h
 @@ -35,7 +35,13 @@
