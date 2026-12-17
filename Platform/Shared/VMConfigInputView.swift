@@ -40,6 +40,9 @@ struct VMConfigInputView: View {
                             Text("Share USB devices from host")
                         }
                         NumberStepper("Maximum Shared USB Devices", value: $config.maximumUsbShare, in: UTMQemuConfigurationInput.maximumUsbShareRange, onEditingChanged: validateMaxUsb)
+                            #if os(macOS)
+                            .padding(.bottom) // the space a section's description leaves
+                            #endif
                     }.disabled(!jb_has_usb_entitlement())
                 }
                 #endif
@@ -53,7 +56,7 @@ struct VMConfigInputView: View {
                     }
                 }
                 if hasMacCameraSupport && config.usbBusSupport != .disabled {
-                    DetailedSection("Camera", description: "Gives the guest this Mac's cameras. A camera is on only while the guest uses it. Choose the camera the guest's Mac OS X version has a driver for.") {
+                    Section(header: Text("Camera")) {
                         VMConfigConstantPicker("Camera", selection: $config.macCamera)
                     }
                 }
