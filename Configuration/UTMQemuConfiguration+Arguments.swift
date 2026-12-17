@@ -469,9 +469,10 @@ import Virtualization // for getting network interfaces
         isIntelMacGuest && input.macCamera != .disabled && input.usbBusSupport != .disabled && !isRemoteSpice
     }
 
-    /// Cameras the guest's device has, fixed at launch: one for each of the host's, but the iSight is one.
+    /// Cameras the guest's device has, fixed at launch: one for each of the host's, but the iSight
+    /// and a camera the user chose are one.
     var macCameraFunctions: Int {
-        input.macCamera == .isight ? 1 : max(1, VIMCameraCapture.hostCameras().count)
+        input.macCamera == .isight ? 1 : max(1, VIMCameraCapture.hostCameras(forUID: input.hostCamera).count)
     }
 
     var macCameraFrameRate: Int {
@@ -479,7 +480,7 @@ import Virtualization // for getting network interfaces
     }
 
     private var macCameraMJPEGFrames: UInt32 {
-        VIMCameraCapture.mjpegFrames(forCameraUID: VIMCameraCapture.hostCameras().first?["UID"] ?? "")
+        VIMCameraCapture.mjpegFrames(forCameraUID: VIMCameraCapture.hostCameras(forUID: input.hostCamera).first?["UID"] ?? "")
     }
     #endif
 

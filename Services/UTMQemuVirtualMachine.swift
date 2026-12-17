@@ -610,8 +610,9 @@ extension UTMQemuVirtualMachine {
             let socketPath = await config.cameraSocketURL.lastPathComponent
             let functions = await config.macCameraFunctions
             let frameRate = await config.macCameraFrameRate
+            let hostCamera = await config.input.hostCamera
             await MainActor.run {
-                let camera = UTMIntelMacCamera(socketPath: socketPath, functions: functions, frameRate: frameRate)
+                let camera = UTMIntelMacCamera(socketPath: socketPath, functions: functions, frameRate: frameRate, hostCamera: hostCamera)
                 camera.start()
                 self.intelMacCamera = camera
             }

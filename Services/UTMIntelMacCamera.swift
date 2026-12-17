@@ -25,15 +25,18 @@ final class UTMIntelMacCamera {
     private let capture = VIMCameraCapture()
     private let socketPath: String
     private let functions: Int
+    private let hostCamera: String?
     private var notificationObservers: [NSObjectProtocol] = []
 
     /// - Parameters:
     ///   - socketPath: Socket of the camera's chardev. QEMU creates it.
     ///   - functions: Number of cameras the guest's device has
     ///   - frameRate: Frame rate the guest's device has
-    init(socketPath: String, functions: Int, frameRate: Int) {
+    ///   - hostCamera: Unique ID of the host camera to use, nil to choose automatically
+    init(socketPath: String, functions: Int, frameRate: Int, hostCamera: String?) {
         self.socketPath = socketPath
         self.functions = functions
+        self.hostCamera = hostCamera
         capture.frameRate = UInt32(frameRate)
     }
 
@@ -71,8 +74,9 @@ final class UTMIntelMacCamera {
         if status == .denied || status == .restricted {
             logger.warning("Intel Mac camera: no permission to use the camera")
         }
-        capture.update(withCameras: VIMCameraCapture.hostCameras(), mode: "autosense",
-                       preferredUID: AVCaptureDevice.default(for: .video)?.uniqueID ?? "",
+        let cameras = VIMCameraCapture.hostCameras(forUID: hostCamera)
+        capture.update(withCameras: cameras, mode: "autosense",
+                       preferredUID: cameras.first?["UID"] ?? "",
                        enabled: status == .authorized)
     }
 }

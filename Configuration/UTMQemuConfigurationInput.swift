@@ -33,12 +33,16 @@ struct UTMQemuConfigurationInput: Codable {
     /// Camera given to an Intel Mac OS X guest, showing the host's cameras.
     var macCamera: QEMUMacCamera = .disabled
     
+    /// Unique ID of the host camera to give the guest, nil to choose automatically.
+    var hostCamera: String?
+    
     enum CodingKeys: String, CodingKey {
         case usbBusSupport = "UsbBusSupport"
         case hasUsbSharing = "UsbSharing"
         case maximumUsbShare = "MaximumUsbShare"
         case hasGameController = "GameController"
         case macCamera = "MacCamera"
+        case hostCamera = "HostCamera"
     }
     
     init() {
@@ -51,6 +55,7 @@ struct UTMQemuConfigurationInput: Codable {
         maximumUsbShare = try values.decode(Int.self, forKey: .maximumUsbShare)
         hasGameController = try values.decodeIfPresent(Bool.self, forKey: .hasGameController) ?? false
         macCamera = try values.decodeIfPresent(QEMUMacCamera.self, forKey: .macCamera) ?? .disabled
+        hostCamera = try values.decodeIfPresent(String.self, forKey: .hostCamera)
     }
     
     func encode(to encoder: Encoder) throws {
@@ -60,6 +65,7 @@ struct UTMQemuConfigurationInput: Codable {
         try container.encode(maximumUsbShare, forKey: .maximumUsbShare)
         try container.encode(hasGameController, forKey: .hasGameController)
         try container.encode(macCamera, forKey: .macCamera)
+        try container.encodeIfPresent(hostCamera, forKey: .hostCamera)
     }
 }
 

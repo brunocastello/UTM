@@ -192,18 +192,33 @@ static NSData *VIMCameraPatternBGRA(NSInteger width,NSInteger height,unsigned ph
     NSArray<AVCaptureDevice *> *found=[AVCaptureDevice devicesWithMediaType:AVMediaTypeVideo];
 #pragma clang diagnostic pop
     NSMutableArray *devices=[NSMutableArray new];
+    // UTM: Mac OS X shows one camera per USB device, so the first one must be usable:
+    // the user's default camera first, and a suspended one (the built-in camera of a
+    // closed laptop gives black frames) last.
+    NSString *first=[AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo].uniqueID?:@"";
     for(AVCaptureDevice *device in found) {
         NSString *name=device.localizedName, *uid=device.uniqueID;
+        BOOL suspended=NO;
+        if(@available(macOS 14.0,*))suspended=device.suspended;
         if(name.length&&uid.length)[devices addObject:@{@"Name":name,@"UID":uid,
+            @"Rank":suspended?@"2":[uid isEqual:first]?@"0":@"1",
             @"BuiltIn":[device.deviceType isEqual:AVCaptureDeviceTypeBuiltInWideAngleCamera]?@"yes":@"no"}];
     }
     [devices sortUsingComparator:^NSComparisonResult(NSDictionary *a,NSDictionary *b){
+        NSComparisonResult rank=[a[@"Rank"] compare:b[@"Rank"]];
+        if(rank!=NSOrderedSame)return rank;
         BOOL builtA=[a[@"BuiltIn"] isEqual:@"yes"], builtB=[b[@"BuiltIn"] isEqual:@"yes"];
         if(builtA!=builtB)return builtA?NSOrderedAscending:NSOrderedDescending;
         return [a[@"Name"] localizedStandardCompare:b[@"Name"]];
     }];
     if(devices.count>VIM_CAMERA_MAX_FUNCTIONS)
         [devices removeObjectsInRange:NSMakeRange(VIM_CAMERA_MAX_FUNCTIONS,devices.count-VIM_CAMERA_MAX_FUNCTIONS)];
+    return devices;
+}
++ (NSArray<NSDictionary<NSString *,NSString *> *> *)hostCamerasForUID:(NSString *)uid {
+    NSArray<NSDictionary<NSString *,NSString *> *> *devices=[self hostCameras];
+    for(NSDictionary<NSString *,NSString *> *device in devices)
+        if(uid.length&&[device[@"UID"] isEqual:uid])return @[device];
     return devices;
 }
 // VIMCameraMJPEGFrames

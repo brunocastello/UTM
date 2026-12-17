@@ -11,8 +11,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// Feeds the host's cameras to QEMU's `usb-camera` over its chardev's unix socket.
 @interface VIMCameraCapture : NSObject
-/// The host's cameras, the built-in one first: `Name`, `UID` and `BuiltIn` (yes or no).
+/// The host's cameras: `Name`, `UID` and `BuiltIn` (yes or no). The user's default camera is
+/// first and those that give no picture now (a closed laptop's) are last.
 + (NSArray<NSDictionary<NSString *,NSString *> *> *)hostCameras;
+/// Only the camera `uid` if it is connected, otherwise all of them.
++ (NSArray<NSDictionary<NSString *,NSString *> *> *)hostCamerasForUID:(nullable NSString *)uid NS_SWIFT_NAME(hostCameras(forUID:));
 /// Motion-JPEG frames to offer the guest, fixed at launch: 1920x1080 and 1280x720 (2) when the
 /// host camera makes 1080p, only 1280x720 (1) when it makes 720p, none below that.
 + (unsigned)mjpegFramesForCameraUID:(NSString *)uid;

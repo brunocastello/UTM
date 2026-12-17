@@ -15,6 +15,9 @@
 //
 
 import SwiftUI
+#if os(macOS)
+import AVFoundation
+#endif
 
 struct VMConfigInputView: View {
     @Binding var config: UTMQemuConfigurationInput
@@ -58,6 +61,9 @@ struct VMConfigInputView: View {
                 if hasMacCameraSupport && config.usbBusSupport != .disabled {
                     Section(header: Text("Camera")) {
                         VMConfigConstantPicker("Camera", selection: $config.macCamera)
+                        if config.macCamera != .disabled {
+                            HostCameraPicker(selection: $config.hostCamera)
+                        }
                     }
                 }
                 #endif
@@ -74,6 +80,33 @@ struct VMConfigInputView: View {
         config.clampMaximumUsbShare()
     }
 }
+
+#if os(macOS)
+/// Chooses which of this Mac's cameras the guest sees.
+private struct HostCameraPicker: View {
+    @Binding var selection: String?
+    @State private var cameras: [[String: String]] = []
+    
+    var body: some View {
+        Picker("Host Camera", selection: $selection) {
+            Text("Automatic").tag(String?.none)
+            ForEach(cameras, id: \.self) { camera in
+                Text(camera["Name"] ?? "").tag(camera["UID"])
+            }
+            if let selection = selection, !cameras.contains(where: { $0["UID"] == selection }) {
+                Text("Not connected").tag(String?.some(selection))
+            }
+        }
+        .onAppear(perform: update)
+        .onReceive(NotificationCenter.default.publisher(for: AVCaptureDevice.wasConnectedNotification)) { _ in update() }
+        .onReceive(NotificationCenter.default.publisher(for: AVCaptureDevice.wasDisconnectedNotification)) { _ in update() }
+    }
+    
+    private func update() {
+        cameras = VIMCameraCapture.hostCameras()
+    }
+}
+#endif
 
 fileprivate enum UsbSupport: Int, Identifiable {
     case off
