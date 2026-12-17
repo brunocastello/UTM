@@ -94,9 +94,13 @@ mouse_linear() {
 mouse_default() {
   [ "$(sudo -u "$1" -H defaults read -g $MOUSE_KEY 2>/dev/null)" != -1 ] || sudo -u "$1" -H defaults delete -g $MOUSE_KEY
 }
+# Refresh the kernel cache here, and only when the extensions folder changed. Left to the system it
+# is rebuilt at the next restart or shutdown, in the background priority: minutes behind a grey screen
+# (Mac OS X 10.9: 162 s there, 12 s here), and a Mac forced off meanwhile starts it all over again.
 rebuild_caches() {
-  touch /System/Library/Extensions
+  echo "Updating the system's kernel cache, if needed..."
   /usr/sbin/kextcache -system-caches >/dev/null 2>&1 || true
+  /usr/sbin/kextcache -u / >/dev/null 2>&1 || true
 }
 
 # Earlier UTM kits prepared the guest's SMB server for UTM's Mac File Sharing (since removed).
@@ -259,6 +263,4 @@ each_user mouse_linear
 
 rebuild_caches
 echo "Installed. Restart the Mac to use PassthroughOpenGL (Quartz Extreme + OpenGL)."
-echo "The restart rebuilds the system's kernel cache first; under emulation that can keep"
-echo "a grey screen for several minutes. Let it finish; do not force the Mac off."
 echo "Undo with: sudo sh \"$0\" --uninstall"
