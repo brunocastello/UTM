@@ -390,7 +390,7 @@ import Virtualization // for getting network interfaces
                     f()
                     #if os(macOS)
                     if display.hardware.rawValue == "vmware-svga" && display.isPassthroughOpenGL {
-                        for global in passthroughOpenGLHostPanelGlobals(retina: display.isNativeResolution) {
+                        for global in passthroughOpenGLHostPanelGlobals(retina: display.isNativeResolution, followsWindow: display.isDynamicResolution) {
                             f("-global")
                             f(global)
                         }
@@ -583,15 +583,22 @@ import Virtualization // for getting network interfaces
     /// 2048x1536); a larger host size follows once the driver opts into large scanout.
     /// The size is the full-screen area: on a Mac with a notch, full-screen windows stay below it,
     /// so a panel that includes the notch strip would be letterboxed.
+    /// Retina Mode on with a 4K or larger display that the host runs at 1x: the guest still gets a
+    /// Retina panel (and so the Retina choices in its Displays preferences), as a Mac on that display
+    /// would. Not when the resolution follows the window, whose size is then in 1x pixels.
     /// Retina Mode off (Snow Leopard, or 1x resolutions): passthrough-opengl-hidpi=off.
     /// Placed before the user's arguments, so their own -global panel settings still win.
-    private func passthroughOpenGLHostPanelGlobals(retina: Bool) -> [String] {
+    private func passthroughOpenGLHostPanelGlobals(retina: Bool, followsWindow: Bool) -> [String] {
         let prefix = "vmware-svga.passthrough-opengl-"
         let hidpi = retina ? [] : ["\(prefix)hidpi=off"]
         guard let host = hostFullScreenPixelSize else {
             return hidpi
         }
-        let (pixelWidth, pixelHeight, scale) = host
+        let (pixelWidth, pixelHeight, hostScale) = host
+        var scale = hostScale
+        if retina && !followsWindow && scale == 1 && pixelWidth >= 3840 && pixelHeight >= 2160 {
+            scale = 2
+        }
         var panelWidth = pixelWidth, panelHeight = pixelHeight
         if pixelWidth > 2560 || pixelHeight > 1600 || (scale == 2 && (pixelWidth < 2048 || pixelHeight < 1536)) {
             panelWidth = 2560
