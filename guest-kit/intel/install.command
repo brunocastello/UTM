@@ -5,6 +5,7 @@
 #   GLEngineStock.bundle/GLEngineStock                       <- Apple's original engine (software fallback)
 #   /System/Library/Extensions/VMsvga2GA.plugin                <- 2D acceleration plugin
 #   VirtualIntelMac's display-density agent (where the guest has one): 2x mode after a window resize
+#   VMsvga2.kext + VMsvga2Accel.kext in the VM's OpenCore disk     <- display drivers (update-efi-drivers.sh)
 # One kit for Mac OS X 10.5 Leopard and 10.6 Snow Leopard ... 10.13 High Sierra: it installs the
 # payload of the running OS (Payload/<guest>/).
 # Usage: double-click (asks for your password), or: sudo sh Install.command [--uninstall]
@@ -168,6 +169,7 @@ if [ "${1:-}" = "--uninstall" ]; then
   each_user mouse_default
   pmset -a disablesleep 0 >/dev/null 2>&1 || true
   [ "$GUEST" = snowleopard ] && defaults delete /Library/Preferences/.GlobalPreferences QuartzGLEnable 2>/dev/null || true
+  /bin/sh "$KIT/update-efi-drivers.sh" "$KIT" "$STATE" --uninstall
   [ -f "$MSDOS_BACKUP" ] && cp "$MSDOS_BACKUP" "$MSDOS" && chown root:wheel "$MSDOS" && chmod 644 "$MSDOS"
   rebuild_caches
   echo "Apple's OpenGL engine restored. Restart the Mac."
@@ -246,19 +248,22 @@ remove_file_sharing
 # 7. Keep the OpenCore disk's EFI partition from showing as an unreadable disk.
 register_esp_probe
 
-# 8. As VirtualIntelMac: no system sleep. The VM offers no reliable S3/S4 resume (UTM
+# 8. This kit's display drivers into the VM's OpenCore disk, which OpenCore loads them from.
+/bin/sh "$KIT/update-efi-drivers.sh" "$KIT" "$STATE"
+
+# 9. As VirtualIntelMac: no system sleep. The VM offers no reliable S3/S4 resume (UTM
 #    turns both off); display sleep is unchanged.
 pmset -a sleep 0 >/dev/null 2>&1 || true
 pmset -a disablesleep 1 >/dev/null 2>&1 || true
 
-# 9. Earlier kits turned Quartz GL off for every app on Snow Leopard (a workaround for the
+# 10. Earlier kits turned Quartz GL off for every app on Snow Leopard (a workaround for the
 #    pulsing default button). The kit's GLEngine now fixes the cause (vim-guest-padded-self-view
 #    .patch), so apps that ask for Quartz GL get it again.
 if [ "$GUEST" = snowleopard ]; then
   defaults delete /Library/Preferences/.GlobalPreferences QuartzGLEnable 2>/dev/null || true
 fi
 
-# 10. Captured mouse: one guest pixel per host pixel.
+# 11. Captured mouse: one guest pixel per host pixel.
 each_user mouse_linear
 
 rebuild_caches
