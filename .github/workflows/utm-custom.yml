@@ -2,7 +2,7 @@ name: UTM custom build
 
 # A full UTM build takes ~1.5 h: runs on manual dispatch, or on a push to
 # utm-custom or r300 only when this workflow file itself changes.
-# Last build asked for: 2026-12-18, QEMU intel-vim-23 at 1f65fa20f8 (VIM tablet wheel/buttons, tip pressure, SMC, RTC, HDA clock; menu bar kit fix).
+# Last build asked for: 2026-12-18 evening, QEMU intel-vim-23 at 351fdba97d (usb-tablet In Range + 1-bit tip pressure: SL Photoshop uncaptured drawing; HDA clock, RTC, SMC).
 on:
   push:
     branches: [ utm-custom, r300 ]
