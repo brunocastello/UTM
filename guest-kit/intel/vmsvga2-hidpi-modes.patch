@@ -43,7 +43,7 @@ index 94f2b97..c31e8b1 100644
          bundle=a.output/(name+'.kext')/'Contents';(bundle/'MacOS').mkdir(parents=True)
          # The supplied 9L30 IOGraphicsFamily is MH_OBJECT/i386. Darwin9
 diff --git a/Source/vendor/source/VMsvga2/FB/VMsvga2.cpp b/Source/vendor/source/VMsvga2/FB/VMsvga2.cpp
-index 1661fed..794ff92 100644
+index 1661fed..f320c5c 100644
 --- a/Source/vendor/source/VMsvga2/FB/VMsvga2.cpp
 +++ b/Source/vendor/source/VMsvga2/FB/VMsvga2.cpp
 @@ -37,6 +37,8 @@
@@ -190,7 +190,7 @@ index 1661fed..794ff92 100644
  			info->flags|=validForHiResFlag;
  	}
  	LogPrintf(2, "%s: mode ID=%d, max depth=%d, wxh=%ux%u, flags=%#x\n", __FUNCTION__,
-@@ -870,6 +938,131 @@ bool CLASS::hasDDCConnect(IOIndex connectIndex)
+@@ -870,6 +938,130 @@ bool CLASS::hasDDCConnect(IOIndex connectIndex)
  #pragma mark Custom Mode Methods
  #pragma mark -
  
@@ -222,20 +222,21 @@ index 1661fed..794ff92 100644
 +
 +static IORegistryEntry* copyNVRAM(bool wait)
 +{
-+#if __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ >= 1060
-+	if (wait) {
-+		// The firmware's NVRAM driver can register after this framebuffer.
-+		OSDictionary* matching = IOService::serviceMatching("IODTNVRAM");
-+		if (matching) {
-+			mach_timespec_t timeout = { 2U, 0 };
-+			IOService* nvram = IOService::waitForService(matching, &timeout);
-+			if (nvram)
-+				nvram->retain();
++	// The platform publishes the NVRAM (IODeviceTree:/options) when the firmware's NVRAM
++	// driver attaches, which can come after this framebuffer: wait up to two seconds for it.
++	// Until then /options can be the booter's plain device tree node.
++	for (int i = 0; ; ++i) {
++		IORegistryEntry* nvram = IORegistryEntry::fromPath("/options", gIODTPlane);
++		if (OSDynamicCast(IODTNVRAM, nvram))
 +			return nvram;
++		if (nvram)
++			nvram->release();
++		if (!wait || i == 40) {
++			LogPrintf(1, "%s: no NVRAM\n", __FUNCTION__);
++			return 0;
 +		}
++		IOSleep(50);
 +	}
-+#endif
-+	return IORegistryEntry::fromPath("/options", gIODTPlane);
 +}
 +
 +IODisplayModeID CLASS::findStartupDisplayMode() const
@@ -284,10 +285,8 @@ index 1661fed..794ff92 100644
 +	UInt64 packed = static_cast<UInt64>(OSAddAtomic64(0, &startupModeSize));
 +	uint32_t size[2] = { static_cast<uint32_t>(packed >> 32), static_cast<uint32_t>(packed) };
 +	IORegistryEntry* nvram = copyNVRAM(false);
-+	if (!nvram) {
-+		LogPrintf(1, "%s: no NVRAM\n", __FUNCTION__);
++	if (!nvram)
 +		return;
-+	}
 +	OSData* saved = OSDynamicCast(OSData, nvram->getProperty(UTM_STARTUP_MODE_KEY));
 +	// written only when it changes; the firmware stores it at shutdown
 +	if (!saved || saved->getLength() != sizeof size || memcmp(saved->getBytesNoCopy(), size, sizeof size)) {
@@ -322,7 +321,7 @@ index 1661fed..794ff92 100644
  bool CLASS::keepCustomPanelMode() const
  {
  	// The synthetic panel keeps the chosen custom mode in its mode list.
-@@ -1220,10 +1413,37 @@ bool CLASS::start(IOService* provider)
+@@ -1220,10 +1412,37 @@ bool CLASS::start(IOService* provider)
  	 *   ((modeList[i].width + 7U) & -8) * modeList[i].height <= (1U << 22)
  	 *   {limiting to GFB area <= 16MiB}
  	 */
@@ -363,7 +362,7 @@ index 1661fed..794ff92 100644
  	LogPrintf(3, "%s: Display mode count = %u: %ux%u.\n", __FUNCTION__, m_num_active_modes, max_w, max_h);
  	if (m_num_active_modes <= 2U) {
  		LogPrintf(1, "%s: Display mode count invalid %u.\n", __FUNCTION__, m_num_active_modes);
-@@ -1254,6 +1474,17 @@ bool CLASS::start(IOService* provider)
+@@ -1254,6 +1473,17 @@ bool CLASS::start(IOService* provider)
  	}
  	m_display_mode = TryDetectCurrentDisplayMode(3);
  	m_depth_mode = 0;
