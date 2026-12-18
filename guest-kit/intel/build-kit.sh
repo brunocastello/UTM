@@ -218,6 +218,16 @@ echo "==> Display drivers for the installer"
 "$PY" -I "$HERE/efi-kexts.py" --vim "$WORK/vim" "$WORK/firmware/EFI.img" "$ISO/Firmware/Generic"
 "$PY" -I "$HERE/efi-kexts.py" --vim "$WORK/vim" "$WORK/firmware-leopard/EFI.img" "$ISO/Firmware/Leopard"
 cp "$HERE/update-efi-drivers.sh" "$ISO/update-efi-drivers.sh"
+# Current IANA time zone database. "fat" TZif files: the readers of Mac OS X 10.5-10.13 use
+# only the version 1 data that slim files leave out.
+echo "==> Time zones"
+curl -fsSL https://data.iana.org/time-zones/tzdata-latest.tar.gz -o "$WORK/tzdata.tar.gz"
+mkdir -p "$WORK/tzdata" && tar -xzf "$WORK/tzdata.tar.gz" -C "$WORK/tzdata"
+(cd "$WORK/tzdata" && zic -b fat -d "$ISO/ZoneInfo" africa antarctica asia australasia europe \
+  northamerica southamerica etcetera backward)
+cp "$WORK/tzdata/zone.tab" "$WORK/tzdata/iso3166.tab" "$ISO/ZoneInfo/"
+cp "$WORK/tzdata/version" "$ISO/ZoneInfo/+VERSION"
+cp "$HERE/update-zoneinfo.sh" "$ISO/update-zoneinfo.sh"
 chmod 755 "$ISO/Install.command"
 cp "$WORK/vim/LICENSE" "$ISO/LICENSE-VirtualIntelMac.txt"
 cp "$HERE/README.md" "$ISO/ReadMe.md"
