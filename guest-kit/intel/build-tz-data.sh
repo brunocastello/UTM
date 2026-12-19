@@ -31,11 +31,11 @@ for f in zoneinfo64 metaZones timezoneTypes windowsZones; do
 done
 curl -fsSL "$ICUD/zoneinfo64.txt" -o "$WORK/zoneinfo64.txt"
 "$PY" -I "$HERE/icu-zoneinfo-legacy.py" "$WORK/zoneinfo64.txt" "$WORK/zoneinfo.txt"
-# genrb and icupkg from the same ICU (Homebrew's icu4c; its bin is not on the PATH by default)
+# genrb and icupkg from the same ICU (Homebrew's keg-only icu4c: genrb in bin, icupkg in sbin)
 command -v genrb >/dev/null && command -v icupkg >/dev/null ||
-  PATH="$(brew --prefix icu4c 2>/dev/null || true)/bin:$PATH"
+  PATH="$(brew --prefix icu4c 2>/dev/null || true)/bin:$(brew --prefix icu4c 2>/dev/null || true)/sbin:$PATH"
 command -v genrb >/dev/null && command -v icupkg >/dev/null ||
-  { brew install icu4c >/dev/null && PATH="$(brew --prefix icu4c)/bin:$PATH"; }
+  { brew install icu4c >/dev/null && PATH="$(brew --prefix icu4c)/bin:$(brew --prefix icu4c)/sbin:$PATH"; }
 genrb -q --formatVersion 1 -d "$ISO/ICU/40" "$WORK/zoneinfo.txt"
 [ -s "$ISO/ICU/40/zoneinfo.res" ] || { echo "genrb did not write zoneinfo.res" >&2; exit 1; }
 icupkg -tb "$ISO/ICU/40/zoneinfo.res" "$ISO/ICU/40b/zoneinfo.res"
