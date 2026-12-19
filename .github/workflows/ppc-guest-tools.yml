@@ -28,7 +28,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: guest-kit/ppc
+          sparse-checkout: |
+            guest-kit/ppc
+            guest-kit/intel/build-tz-data.sh
+            guest-kit/intel/update-zoneinfo.sh
+            guest-kit/intel/update-icu-tz.py
+            guest-kit/intel/icu-zoneinfo-legacy.py
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with:
           name: ppc-guest-tools
