@@ -46,7 +46,7 @@ diff --git a/Source/vendor/source/VMsvga2/FB/VMsvga2.cpp b/Source/vendor/source/
 index 1661fed..d29d202 100644
 --- a/Source/vendor/source/VMsvga2/FB/VMsvga2.cpp
 +++ b/Source/vendor/source/VMsvga2/FB/VMsvga2.cpp
-@@ -60,6 +60,56 @@ OSDefineMetaClassAndStructors(VMsvga2, IOFramebuffer);
+@@ -60,6 +60,56 @@
  
  #define FMT_D(x) static_cast<int>(x)
  #define FMT_U(x) static_cast<unsigned>(x)
@@ -103,7 +103,23 @@ index 1661fed..d29d202 100644
  #include "VMsvga2Panel.inc"
  #include "VMsvga2VBL.inc"
  
-@@ -148,6 +198,9 @@ DisplayModeEntry const* CLASS::GetDisplayMode(IODisplayModeID displayMode)
+@@ -139,6 +189,15 @@
+ uint32_t CLASS::FindDepthMode(IOIndex depth)
+ {
+ 	return depth ? 0 : 32;
++}
++
++// UTM: a panel-shaped (Retina on a 2x panel) mode of this pixel size exists
++static bool hasPanelModeOfSize(uint32_t width, uint32_t height)
++{
++	for (uint32_t i = 0U; i != NUM_TABLE_MODES - FIRST_HIDPI_TABLE_MODE; ++i)
++		if (panelModeList[i].width == width && panelModeList[i].height == height)
++			return true;
++	return false;
+ }
+ 
+ __attribute__((visibility("hidden")))
+@@ -148,6 +207,9 @@
  		return &customMode;
  	if (displayMode >= 1 && displayMode <= NUM_DISPLAY_MODES)
  		return &modeList[displayMode - 1];
@@ -113,7 +129,7 @@ index 1661fed..d29d202 100644
  	LogPrintf(1, "%s: Bad mode ID=%d\n", __FUNCTION__, FMT_D(displayMode));
  	return 0;
  }
-@@ -410,7 +463,12 @@ IOReturn CLASS::getDisplayModes(IODisplayModeID* allDisplayModes)
+@@ -410,7 +472,12 @@
  	LogPrintf(2, "%s: \n", __FUNCTION__);
  	if (!allDisplayModes)
  		return kIOReturnBadArgument;
@@ -127,7 +143,7 @@ index 1661fed..d29d202 100644
  		*allDisplayModes = CUSTOM_MODE_ID;
  		return kIOReturnSuccess;
  	}
-@@ -421,7 +479,7 @@ IOReturn CLASS::getDisplayModes(IODisplayModeID* allDisplayModes)
+@@ -421,7 +488,7 @@
  IOItemCount CLASS::getDisplayModeCount()
  {
  	IOItemCount r;
@@ -136,7 +152,7 @@ index 1661fed..d29d202 100644
  	LogPrintf(3, "%s: mode count=%u\n", __FUNCTION__, FMT_U(r));
  	return r;
  }
-@@ -529,10 +587,15 @@ IOReturn CLASS::getAttributeForConnection(IOIndex connectIndex, IOSelect attribu
+@@ -529,10 +596,15 @@
  	 *   kConnectionCheckEnable
  	 */
  	switch (attribute) {
@@ -154,7 +170,7 @@ index 1661fed..d29d202 100644
  		case kConnectionPower:
  		case kConnectionPostWake:
  			r = kIOReturnUnsupported;
-@@ -586,10 +649,13 @@ IOReturn CLASS::setAttribute(IOSelect attribute, uintptr_t value)
+@@ -586,10 +658,13 @@
  		LogPrintf(2, "%s: attr=%s value=%#08lx ret=%#08x\n",
  				  __FUNCTION__, &attr[0], value, r);
  	}
@@ -169,7 +185,7 @@ index 1661fed..d29d202 100644
  		CustomSwitchStepSet(keepCustomPanelMode() ? 0U : 2U);
  	}
  	if (attribute==kIOCapturedAttribute && m_panel_interrupt) {
-@@ -689,7 +755,7 @@ IOReturn CLASS::connectFlags(IOIndex connectIndex, IODisplayModeID displayMode,
+@@ -689,7 +764,7 @@
  	// bits with this result. Inheriting Unsupported loses the default bit:
  	// IODisplay then supplies only Valid | Safe for every mode.
  	*flags = (mode->flags & kDisplayModeSafetyFlags) & ~kDisplayModeDefaultFlag;
@@ -178,7 +194,7 @@ index 1661fed..d29d202 100644
  		*flags |= kDisplayModeDefaultFlag;
  	return kIOReturnSuccess;
  }
-@@ -723,13 +789,18 @@ IOReturn CLASS::getInformationForDisplayMode(IODisplayModeID displayMode, IODisp
+@@ -723,13 +798,18 @@
  		// This virtual panel has a fixed driver-owned native preset, not a
  		// sensed external timing. Matching IOKit otherwise revalidates the
  		// EDID-less preset and drops its default bit during mode-list build.
@@ -199,7 +215,7 @@ index 1661fed..d29d202 100644
  			info->flags|=validForHiResFlag;
  	}
  	LogPrintf(2, "%s: mode ID=%d, max depth=%d, wxh=%ux%u, flags=%#x\n", __FUNCTION__,
-@@ -870,6 +941,19 @@ bool CLASS::hasDDCConnect(IOIndex connectIndex)
+@@ -870,6 +950,19 @@
  #pragma mark Custom Mode Methods
  #pragma mark -
  
@@ -219,7 +235,7 @@ index 1661fed..d29d202 100644
  bool CLASS::keepCustomPanelMode() const
  {
  	// The synthetic panel keeps the chosen custom mode in its mode list.
-@@ -1220,10 +1304,37 @@ bool CLASS::start(IOService* provider)
+@@ -1220,10 +1313,48 @@
  	 *   ((modeList[i].width + 7U) & -8) * modeList[i].height <= (1U << 22)
  	 *   {limiting to GFB area <= 16MiB}
  	 */
@@ -233,12 +249,13 @@ index 1661fed..d29d202 100644
 +	 * 1x sizes to keep m_modes (shared class layout) at NUM_DISPLAY_MODES.
 +	 */
 +	{
-+	bool panelModes = false;
++	bool panelModes = false, hidpiPanel = false;
 +	if (svga.ReadReg(VIM_PANEL_CAPABILITIES_REGISTER) == VIM_PANEL_MAGIC) {
 +		buildPanelModes(svga.ReadReg(VIM_PANEL_WIDTH_REGISTER), svga.ReadReg(VIM_PANEL_HEIGHT_REGISTER),
 +						svga.ReadReg(VIM_PANEL_SCALE_REGISTER), max_w, max_h, svga.getPrimaryScanoutBytes());
 +		// a native panel (1x or 2x) lists its own shapes instead of rare 1x sizes
 +		panelModes = panelModeList[0].width != 0U;
++		hidpiPanel = panelModes && svga.ReadReg(VIM_PANEL_SCALE_REGISTER) == 2U;
 +	}
 +	for (uint32_t i = 0U; i != NUM_TABLE_MODES && m_num_active_modes != NUM_DISPLAY_MODES; ++i) {
 +		DisplayModeEntry const* mode = GetDisplayMode(i + 1U);
@@ -249,6 +266,16 @@ index 1661fed..d29d202 100644
 +			mode->width == 1366U || mode->width == 1376U ||
 +			mode->width == 1400U || mode->width == 2360U;
 +		if (hidpiOnly ? !panelModes : (panelModes && rare1x))
++			continue;
++		/*
++		 * UTM: on a 2x panel one pixel size is one mode, as on a Retina Mac:
++		 * CoreGraphics offers a Retina mode at 2x and also at 1x (its "low
++		 * resolution" duplicate). A separate 1x table mode of the same pixel
++		 * size made two modes WindowServer cannot tell apart at startup: it
++		 * took the 2x one, then switched to the saved 1x scale, and that
++		 * startup switch left the menu bar without its background.
++		 */
++		if (hidpiPanel && !hidpiOnly && hasPanelModeOfSize(mode->width, mode->height))
 +			continue;
 +		if (static_cast<uint64_t>(mode->width) * mode->height * 4U > svga.getPrimaryScanoutBytes())
 +			continue;
