@@ -34,6 +34,7 @@ if [ "${1:-}" = "--uninstall" ]; then
   launchctl unload "$PLIST" 2>/dev/null || true
   rm -f "$PLIST" "$TOOLS/opengl-guest-agent" "$TOOLS/guest-clipboard" "$TOOLS/opengl-tiger-console"
   rm -rf /private/var/db/com.virtualintelmac.clipboard
+  rm -rf "/Library/QuickTime/Ptolemy Video.component"
   echo "UTM guest helpers removed."
   exit 0
 fi
@@ -49,6 +50,13 @@ launchctl unload "$PLIST" 2>/dev/null || true
 cp "$KIT/Payload/com.utmapp.ppc-guest-agent.plist" "$PLIST"
 chown root:wheel "$PLIST"; chmod 644 "$PLIST"
 launchctl load "$PLIST"
+# H.264 decoded by the host Mac (QEMU host-video). Where the host does not answer, the component
+# does not register and Apple's decoder plays as before.
+rm -rf "/Library/QuickTime/Ptolemy Video.component"
+mkdir -p /Library/QuickTime
+cp -R "$KIT/Payload/Ptolemy Video.component" /Library/QuickTime/
+chown -R root:wheel "/Library/QuickTime/Ptolemy Video.component"
+chmod -R go-w "/Library/QuickTime/Ptolemy Video.component"
 echo "Installed. In UTM, turn on Sharing -> Clipboard Sharing for this VM; text is copied"
 echo "both ways once you are logged in."
 echo "Undo with: sudo sh \"$0\" --uninstall"

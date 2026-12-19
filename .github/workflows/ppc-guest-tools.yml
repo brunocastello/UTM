@@ -51,6 +51,10 @@ jobs:
           cp "$RUNNER_TEMP/tools/opengl-guest-agent" "$RUNNER_TEMP/tools/guest-clipboard" \
              "$RUNNER_TEMP/tools/opengl-tiger-console" guest-kit/ppc/com.utmapp.ppc-guest-agent.plist "$ISO/Payload/"
           chmod 755 "$ISO/Payload/opengl-guest-agent" "$ISO/Payload/guest-clipboard" "$ISO/Payload/opengl-tiger-console"
+          # H.264 on the host (QEMU host-video): Ptolemy's QuickTime component, GPL-2.0-or-later, with its source
+          cp -R "$RUNNER_TEMP/tools/Ptolemy Video.component" "$ISO/Payload/"
+          chmod 755 "$ISO/Payload/Ptolemy Video.component/Contents/MacOS/Ptolemy Video"
+          mkdir -p "$ISO/Source"; cp -R guest-kit/ppc/h264 "$ISO/Source/Ptolemy Video"
           cp guest-kit/ppc/install.command "$ISO/Install.command"; chmod 755 "$ISO/Install.command"
           cp guest-kit/ppc/README.md "$ISO/ReadMe.md"
           cp "$RUNNER_TEMP/tools/LICENSE-VirtualIntelMac.txt" "$ISO/"
