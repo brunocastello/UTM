@@ -11,3 +11,8 @@ From [Ptolemy](https://github.com/dadanobel/ptolemy) commit
 `include/pt_agent.h`, `include/pt_video.h`. Built by `../build-ppc-tools.sh` in CI.
 
 Log: `touch /tmp/ptvideo.log` in the guest, play a movie, read the file; remove it to stop.
+
+Perian: QuickTime asks Perian's H.264 decoder before this one. Install.command turns on Perian's
+own `PreferAppleCodecs` setting (domain `org.perian.Perian`, for the installing user), which makes
+Perian decline H.264 and MPEG-4; `--uninstall` puts the previous value back. Apple's decoder stays
+installed and plays whatever the host does not take.

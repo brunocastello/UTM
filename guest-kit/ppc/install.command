@@ -35,6 +35,16 @@ if [ "${1:-}" = "--uninstall" ]; then
   rm -f "$PLIST" "$TOOLS/opengl-guest-agent" "$TOOLS/guest-clipboard" "$TOOLS/opengl-tiger-console"
   rm -rf /private/var/db/com.virtualintelmac.clipboard
   rm -rf "/Library/QuickTime/Ptolemy Video.component"
+  # Perian's own setting, as it was before the install
+  if [ -f "$TOOLS/perian-pref" ]; then
+    read -r who before < "$TOOLS/perian-pref" || true
+    if [ "$before" = unset ]; then
+      sudo -u "$who" defaults delete org.perian.Perian PreferAppleCodecs 2>/dev/null || true
+    else
+      sudo -u "$who" defaults write org.perian.Perian PreferAppleCodecs -bool "$before"
+    fi
+    rm -f "$TOOLS/perian-pref"
+  fi
   echo "UTM guest helpers removed."
   exit 0
 fi
@@ -57,6 +67,19 @@ mkdir -p /Library/QuickTime
 cp -R "$KIT/Payload/Ptolemy Video.component" /Library/QuickTime/
 chown -R root:wheel "/Library/QuickTime/Ptolemy Video.component"
 chmod -R go-w "/Library/QuickTime/Ptolemy Video.component"
+# Perian decodes H.264 itself and QuickTime asks it first. Its own "PreferAppleCodecs" setting
+# makes it leave H.264 (and MPEG-4) to the other decoders, so the host's comes first. Kept per
+# user: the value before the install is saved and --uninstall puts it back.
+WHO=${SUDO_USER:-$(stat -f %Su /dev/console)}
+if [ -d /Library/QuickTime/Perian.component ] || [ -d "/Users/$WHO/Library/QuickTime/Perian.component" ]; then
+  if [ ! -f "$TOOLS/perian-pref" ]; then
+    before=$(sudo -u "$WHO" defaults read org.perian.Perian PreferAppleCodecs 2>/dev/null) || before=unset
+    case "$before" in 1) before=YES ;; 0) before=NO ;; esac
+    echo "$WHO $before" > "$TOOLS/perian-pref"
+  fi
+  sudo -u "$WHO" defaults write org.perian.Perian PreferAppleCodecs -bool YES
+  echo "Perian found: H.264 and MPEG-4 are left to the host decoder (Perian's \"prefer Apple codecs\")."
+fi
 echo "Installed. In UTM, turn on Sharing -> Clipboard Sharing for this VM; text is copied"
 echo "both ways once you are logged in."
 echo "Undo with: sudo sh \"$0\" --uninstall"
