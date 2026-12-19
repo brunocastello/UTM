@@ -4,7 +4,8 @@ name: PPC guest tools
 on:
   push:
     branches: [ r300 ]
-    paths: [ 'guest-kit/ppc/**', .github/workflows/ppc-guest-tools.yml ]
+    paths: [ 'guest-kit/ppc/**', guest-kit/intel/build-tz-data.sh, guest-kit/intel/update-zoneinfo.sh,
+             guest-kit/intel/update-icu-tz.py, guest-kit/intel/icu-zoneinfo-legacy.py, .github/workflows/ppc-guest-tools.yml ]
   workflow_dispatch:
 
 jobs:
@@ -57,6 +58,8 @@ jobs:
           mkdir -p "$ISO/Source"; cp -R guest-kit/ppc/h264 "$ISO/Source/Ptolemy Video"
           cp guest-kit/ppc/install.command "$ISO/Install.command"; chmod 755 "$ISO/Install.command"
           cp guest-kit/ppc/README.md "$ISO/ReadMe.md"
+          # Current time zone rules (Brazil without daylight saving time): the Intel kit's step
+          mkdir -p "$RUNNER_TEMP/tz"; ./guest-kit/intel/build-tz-data.sh "$ISO" "$RUNNER_TEMP/tz" python3
           cp "$RUNNER_TEMP/tools/LICENSE-VirtualIntelMac.txt" "$ISO/"
           # Mac OS 9 3D: a real HFS file (resource fork, type shlb) plus the MacBinary
           GL="$ISO/Mac OS 9 3D"; mkdir -p "$GL"
