@@ -130,9 +130,11 @@ cp -R "$TLSFIX_DIR/OpenCL" "$DISC/OpenCL"; cp "$WORK/tools/codesign_allocate" "$
 cp "$HERE/tlsfix-fat.py" "$DISC/"; cp "$HERE/install-opencl.command" "$DISC/Install-OpenCL.command"
 chmod 755 "$DISC/OpenCL" "$DISC/OpenCL/"* "$DISC/Install-OpenCL.command"
 # The same kit as an installer package: Installer's Custom Install lists each component.
-"$PY" -I "$HERE/../make-installer.py" "$HERE/../installer/mojave.json" "$DISC" "$DISC/Install UTM Guest Tools.pkg"
+"$PY" -I "$HERE/../make-installer.py" "$HERE/../installer/mojave.json" "$DISC" "$WORK/Install UTM Guest Tools.pkg"
+"$HERE/../arrange-disc.sh" "$DISC" "$WORK/disc-mojave"
+mv "$WORK/Install UTM Guest Tools.pkg" "$WORK/disc-mojave/"
 hdiutil makehybrid -quiet -hfs -iso -joliet -hfs-volume-name 'Virtual Intel Mac Support' \
-  -o "$WORK/MojaveSupport.iso" "$DISC"
+  -o "$WORK/MojaveSupport.iso" "$WORK/disc-mojave"
 
 # Mojave's OpenCore disk: VirtualIntelMac's vendored Mojave BOOT.img as the GPT EFI disk its
 # app boots (make-efi-disk.py, quiet). The fw_cfg runtime policy is VirtualIntelMac-app only.

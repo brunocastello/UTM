@@ -6,7 +6,7 @@ on:
     branches: [ r300 ]
     paths: [ 'guest-kit/ppc/**', guest-kit/intel/build-tz-data.sh, guest-kit/intel/update-zoneinfo.sh,
              guest-kit/intel/update-icu-tz.py, guest-kit/intel/icu-zoneinfo-legacy.py, .github/workflows/ppc-guest-tools.yml,
-             guest-kit/make-installer-legacy.py, 'guest-kit/installer/ppc.json' ]
+             guest-kit/make-installer-legacy.py, guest-kit/arrange-disc.sh, 'guest-kit/installer/ppc.json' ]
   workflow_dispatch:
 
 jobs:
@@ -25,7 +25,7 @@ jobs:
           path: ${{ runner.temp }}/ppc-tools
   kit:
     needs: tools
-    runs-on: xcode-27
+    runs-on: macos-26    # packaging only; xcode-27 runners are often not available
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,6 +36,7 @@ jobs:
             guest-kit/intel/update-icu-tz.py
             guest-kit/intel/icu-zoneinfo-legacy.py
             guest-kit/make-installer-legacy.py
+            guest-kit/arrange-disc.sh
             guest-kit/installer/ppc.json
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
@@ -59,14 +60,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          ISO="$RUNNER_TEMP/iso"; mkdir -p "$ISO/Payload" "$RUNNER_TEMP/kit"
+          ISO="$RUNNER_TEMP/files"; DISC="$RUNNER_TEMP/iso"; mkdir -p "$ISO/Payload" "$RUNNER_TEMP/kit"
           cp "$RUNNER_TEMP/tools/opengl-guest-agent" "$RUNNER_TEMP/tools/guest-clipboard" \
              "$RUNNER_TEMP/tools/opengl-tiger-console" guest-kit/ppc/com.utmapp.ppc-guest-agent.plist "$ISO/Payload/"
           chmod 755 "$ISO/Payload/opengl-guest-agent" "$ISO/Payload/guest-clipboard" "$ISO/Payload/opengl-tiger-console"
           # H.264 on the host (QEMU host-video): Ptolemy's QuickTime component, GPL-2.0-or-later, with its source
           cp -R "$RUNNER_TEMP/tools/Ptolemy Video.component" "$ISO/Payload/"
           chmod 755 "$ISO/Payload/Ptolemy Video.component/Contents/MacOS/Ptolemy Video"
-          mkdir -p "$ISO/Source"; cp -R guest-kit/ppc/h264 "$ISO/Source/Ptolemy Video"
           cp guest-kit/ppc/install.command "$ISO/Install.command"; chmod 755 "$ISO/Install.command"
           cp guest-kit/ppc/README.md "$ISO/ReadMe.md"
           # Current time zone rules (Brazil without daylight saving time): the Intel kit's step
@@ -75,9 +75,12 @@ jobs:
           # The Mac OS X part as an installer (bundle .mpkg, which Tiger's Installer opens): Custom
           # Install lists each component. Made before the Mac OS 9 folders, which it does not carry.
           python3 -I guest-kit/make-installer-legacy.py guest-kit/installer/ppc.json "$ISO" "$RUNNER_TEMP/Install UTM Guest Tools.mpkg"
-          cp -R "$RUNNER_TEMP/Install UTM Guest Tools.mpkg" "$ISO/"
+          # Disc: installer at the root, Files/ (with links to its scripts), Licenses/, Mac OS 9/, Source/
+          guest-kit/arrange-disc.sh "$ISO" "$DISC"
+          cp -R "$RUNNER_TEMP/Install UTM Guest Tools.mpkg" "$DISC/"
+          mkdir -p "$DISC/Source"; cp -R guest-kit/ppc/h264 "$DISC/Source/Ptolemy Video"
           # Mac OS 9 3D: a real HFS file (resource fork, type shlb) plus the MacBinary
-          GL="$ISO/Mac OS 9 3D"; mkdir -p "$GL"
+          GL="$DISC/Mac OS 9/3D"; mkdir -p "$GL"
           BIN=$(find "$RUNNER_TEMP/os9gl" -name OpenGLLibrary.bin | head -1)
           python3 guest-kit/ppc/os9-3d/macbinary-to-hfs.py "$BIN" "$GL/OpenGLLibrary"
           cp "$BIN" "$GL/OpenGLLibrary.bin"
@@ -86,17 +89,17 @@ jobs:
           cp "$RBIN" "$GL/UTM RAVE Loader.bin"
           cp guest-kit/ppc/os9-3d/ReadMe.txt "$GL/ReadMe.txt"
           # Mac OS 9 clipboard: the UTM Clipboard system extension (type INIT)
-          CL="$ISO/Mac OS 9 Clipboard"; mkdir -p "$CL"
+          CL="$DISC/Mac OS 9/Clipboard"; mkdir -p "$CL"
           CBIN=$(find "$RUNNER_TEMP/os9clip" -name UTMClipboard.bin | head -1)
           python3 guest-kit/ppc/os9-3d/macbinary-to-hfs.py "$CBIN" "$CL/UTM Clipboard"
           cp "$CBIN" "$CL/UTM Clipboard.bin"
           cp guest-kit/ppc/os9-clipboard/ReadMe.txt "$CL/ReadMe.txt"
           hdiutil makehybrid -quiet -hfs -iso -joliet -default-volume-name "UTM Guest Kit PPC" \
-            -o "$RUNNER_TEMP/kit/GuestTools.iso" "$ISO"
+            -o "$RUNNER_TEMP/kit/GuestTools.iso" "$DISC"
           ls -la "$RUNNER_TEMP/kit"
           # best effort: confirm the HFS file kept its resource fork and type
           hdiutil attach -readonly -nobrowse -mountpoint "$RUNNER_TEMP/chk" "$RUNNER_TEMP/kit/GuestTools.iso" \
-            && { ls -lO@ "$RUNNER_TEMP/chk/Mac OS 9 3D" || true; xattr -l "$RUNNER_TEMP/chk/Mac OS 9 3D/OpenGLLibrary" "$RUNNER_TEMP/chk/Mac OS 9 3D/UTM RAVE Loader" "$RUNNER_TEMP/chk/Mac OS 9 Clipboard/UTM Clipboard" || true; \
+            && { ls -l "$RUNNER_TEMP/chk"; ls -lO@ "$RUNNER_TEMP/chk/Mac OS 9/3D" || true; xattr -l "$RUNNER_TEMP/chk/Mac OS 9/3D/OpenGLLibrary" "$RUNNER_TEMP/chk/Mac OS 9/3D/UTM RAVE Loader" "$RUNNER_TEMP/chk/Mac OS 9/Clipboard/UTM Clipboard" || true; \
                  hdiutil detach "$RUNNER_TEMP/chk" || true; } || echo "ISO verify skipped"
       - uses: actions/upload-artifact@v4
         with:

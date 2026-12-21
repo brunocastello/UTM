@@ -16,7 +16,12 @@ if [ -z "${UTM_KIT_TRACED:-}" ]; then
   exit "$rc"
 fi
 set -e
-KIT=$(cd "$(dirname "$0")" && pwd)
+SELF=$0   # the disc's root has links to the scripts: find the kit behind them
+while [ -L "$SELF" ]; do
+  LINK=$(readlink "$SELF")
+  case "$LINK" in /*) SELF=$LINK ;; *) SELF=$(dirname "$SELF")/$LINK ;; esac
+done
+KIT=$(cd "$(dirname "$SELF")" && pwd)
 TOOLS="/Library/Application Support/Virtual Intel Mac/GuestTools"
 PLIST=/Library/LaunchDaemons/com.utmapp.ppc-guest-agent.plist
 case "$(sw_vers -productVersion)" in
