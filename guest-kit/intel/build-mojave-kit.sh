@@ -129,6 +129,8 @@ chmod 755 "$DISC/Clipboard/guest-clipboard"
 cp -R "$TLSFIX_DIR/OpenCL" "$DISC/OpenCL"; cp "$WORK/tools/codesign_allocate" "$DISC/OpenCL/"
 cp "$HERE/tlsfix-fat.py" "$DISC/"; cp "$HERE/install-opencl.command" "$DISC/Install-OpenCL.command"
 chmod 755 "$DISC/OpenCL" "$DISC/OpenCL/"* "$DISC/Install-OpenCL.command"
+# The same kit as an installer package: Installer's Custom Install lists each component.
+"$PY" -I "$HERE/../make-installer.py" "$HERE/../installer/mojave.json" "$DISC" "$DISC/Install UTM Guest Tools.pkg"
 hdiutil makehybrid -quiet -hfs -iso -joliet -hfs-volume-name 'Virtual Intel Mac Support' \
   -o "$WORK/MojaveSupport.iso" "$DISC"
 

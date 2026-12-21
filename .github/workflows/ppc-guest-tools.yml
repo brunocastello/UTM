@@ -5,7 +5,8 @@ on:
   push:
     branches: [ r300 ]
     paths: [ 'guest-kit/ppc/**', guest-kit/intel/build-tz-data.sh, guest-kit/intel/update-zoneinfo.sh,
-             guest-kit/intel/update-icu-tz.py, guest-kit/intel/icu-zoneinfo-legacy.py, .github/workflows/ppc-guest-tools.yml ]
+             guest-kit/intel/update-icu-tz.py, guest-kit/intel/icu-zoneinfo-legacy.py, .github/workflows/ppc-guest-tools.yml,
+             guest-kit/make-installer-legacy.py, 'guest-kit/installer/ppc.json' ]
   workflow_dispatch:
 
 jobs:
@@ -67,6 +68,10 @@ jobs:
           # Current time zone rules (Brazil without daylight saving time): the Intel kit's step
           mkdir -p "$RUNNER_TEMP/tz"; ./guest-kit/intel/build-tz-data.sh "$ISO" "$RUNNER_TEMP/tz" python3
           cp "$RUNNER_TEMP/tools/LICENSE-VirtualIntelMac.txt" "$ISO/"
+          # The Mac OS X part as an installer (bundle .mpkg, which Tiger's Installer opens): Custom
+          # Install lists each component. Made before the Mac OS 9 folders, which it does not carry.
+          python3 -I guest-kit/make-installer-legacy.py guest-kit/installer/ppc.json "$ISO" "$RUNNER_TEMP/Install UTM Guest Tools.mpkg"
+          cp -R "$RUNNER_TEMP/Install UTM Guest Tools.mpkg" "$ISO/"
           # Mac OS 9 3D: a real HFS file (resource fork, type shlb) plus the MacBinary
           GL="$ISO/Mac OS 9 3D"; mkdir -p "$GL"
           BIN=$(find "$RUNNER_TEMP/os9gl" -name OpenGLLibrary.bin | head -1)

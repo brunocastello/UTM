@@ -47,6 +47,15 @@ STATE="/Library/Application Support/UTM Intel Guest Kit"
 BUILD=$(sw_vers -buildVersion)
 BACKUP="$STATE/OriginalGraphics/$BUILD/GLEngine"
 
+# The installer package runs the time zone rules (step 8b) as a component of their own:
+# UTM_KIT_ONLY=tz does only that, UTM_KIT_NO_TZ=1 everything but that.
+if [ "${UTM_KIT_ONLY:-}" = tz ] && [ "${1:-}" != --uninstall ]; then
+  mkdir -p "$STATE"
+  /bin/sh "$KIT/update-zoneinfo.sh" "$KIT" "$STATE"
+  /usr/bin/python "$KIT/update-icu-tz.py" "$KIT" "$STATE"
+  exit 0
+fi
+
 [ -f "$PAY/GLEngine" ] || { echo "This kit has no payload for $GUEST."; exit 1; }
 
 sha() { [ -f "$1" ] && /usr/bin/openssl dgst -sha256 "$1" | awk '{print $NF}'; }
@@ -254,8 +263,10 @@ register_esp_probe
 /bin/sh "$KIT/update-efi-drivers.sh" "$KIT" "$STATE"
 
 # 8b. Current time zone rules (e.g. Brazil without daylight saving time since 2019).
-/bin/sh "$KIT/update-zoneinfo.sh" "$KIT" "$STATE"
-/usr/bin/python "$KIT/update-icu-tz.py" "$KIT" "$STATE"
+if [ -z "${UTM_KIT_NO_TZ:-}" ]; then
+  /bin/sh "$KIT/update-zoneinfo.sh" "$KIT" "$STATE"
+  /usr/bin/python "$KIT/update-icu-tz.py" "$KIT" "$STATE"
+fi
 
 # 9. As VirtualIntelMac: no system sleep. The VM offers no reliable S3/S4 resume (UTM
 #    turns both off); display sleep is unchanged.

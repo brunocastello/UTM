@@ -223,6 +223,8 @@ cp "$HERE/update-efi-drivers.sh" "$ISO/update-efi-drivers.sh"
 chmod 755 "$ISO/Install.command"
 cp "$WORK/vim/LICENSE" "$ISO/LICENSE-VirtualIntelMac.txt"
 cp "$HERE/README.md" "$ISO/ReadMe.md"
+# The same kit as an installer package: Installer's Custom Install lists each component.
+"$PY" -I "$HERE/../make-installer.py" "$HERE/../installer/intel.json" "$ISO" "$ISO/Install UTM Guest Tools.pkg"
 hdiutil makehybrid -quiet -hfs -iso -joliet -default-volume-name "UTM Guest Kit" -o "$WORK/GuestTools.iso" "$ISO"
 
 mkdir -p "$OUT"
