@@ -25,7 +25,7 @@ jobs:
           path: ${{ runner.temp }}/ppc-tools
   kit:
     needs: tools
-    runs-on: macos-26    # packaging only; xcode-27 runners are often not available
+    runs-on: macos-15-intel    # packaging only; the arm64 runners are often not available
     steps:
       - uses: actions/checkout@v4
         with:
