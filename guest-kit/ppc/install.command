@@ -107,4 +107,8 @@ esac
 fi
 echo "Installed. In UTM, turn on Sharing -> Clipboard Sharing for this VM; text is copied"
 echo "both ways once you are logged in."
+if want video || want tz; then
+  echo "Restart this Mac: running programs (the menu bar clock, QuickTime) load the new time zone"
+  echo "rules and the video decoder only when they start."
+fi
 echo "Undo with: sudo sh \"$0\" --uninstall"

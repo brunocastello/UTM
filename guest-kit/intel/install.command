@@ -58,6 +58,7 @@ if [ "${UTM_KIT_ONLY:-}" = tz ] && [ "${1:-}" != --uninstall ]; then
   mkdir -p "$STATE"
   /bin/sh "$KIT/update-zoneinfo.sh" "$KIT" "$STATE"
   /usr/bin/python "$KIT/update-icu-tz.py" "$KIT" "$STATE"
+  echo "Time zone rules updated. Restart this Mac: running programs read them only when they start."
   exit 0
 fi
 

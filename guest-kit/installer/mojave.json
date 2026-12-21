@@ -21,7 +21,8 @@
       "title": "OpenCL on the host GPU",
       "description": "Programs get the host Mac's GPU as an OpenCL device. Apple's OpenCL stays for the CPU. Needs the graphics acceleration above.",
       "script": "Install-OpenCL.command",
-      "selected": true
+      "selected": true,
+      "restart": true
     }
   ],
   "conclusion": "The graphics drivers are installed.\n\n1. Shut down this Mac (not Restart).\n2. In UTM, set the VM's display to apple-gfx-pci, then start it.\n3. Open /Library/Application Support/UTM Guest Kit/Mojave/Install.command (or the one on the guest tools disc) once more: it confirms the installation.\n\nLog: /Library/Logs."
