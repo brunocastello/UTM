@@ -70,7 +70,21 @@ def bundle(path, ident, version, title, description, root, location,
     open(os.path.join(r, "package_version"), "w").write(
         "major: %s\nminor: %s\n" % (major or 1, minor or 0))
     # Payload: a cpio archive (pax -x cpio, gzipped) and its bill of materials, owned by root.
-    run("mkbom", "-u", "0", "-g", "80", root, os.path.join(c, "Archive.bom"))
+    # Today's mkbom has no owner options: list the tree, set root:admin, build from the list.
+    bom = os.path.join(c, "Archive.bom")
+    run("mkbom", root, bom)
+    listing = subprocess.run(["lsbom", bom], check=True, stdout=subprocess.PIPE,
+                             text=True).stdout.splitlines()
+    fixed = []
+    for line in listing:
+        f = line.split("\t")
+        if len(f) >= 3:
+            f[2] = "0/80"
+        fixed.append("\t".join(f))
+    lst = bom + ".txt"
+    open(lst, "w").write("\n".join(fixed) + "\n")
+    run("mkbom", "-i", lst, bom)
+    os.remove(lst)
     cpio = subprocess.run(["pax", "-w", "-x", "cpio", "."], cwd=root, check=True,
                           stdout=subprocess.PIPE).stdout
     with gzip.open(os.path.join(c, "Archive.pax.gz"), "wb", 9) as f:
