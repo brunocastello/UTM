@@ -4,7 +4,7 @@
 Mac OS X 10.4 Tiger's Installer cannot open the flat packages pkgbuild and
 productbuild make (10.5 and later); PackageMaker made bundle packages
 instead, and PackageMaker no longer exists.  This writes the same bundles
-by hand: a metapackage whose IFPkgFlagComponentList gives Installer its
+by hand: a metapackage whose IFPkgFlagPackageList gives Installer its
 "Custom Install" list (one checkbox per component, the kit's files as a
 required item), each component a .pkg bundle with Info.plist, PkgInfo,
 Archive.bom (mkbom), Archive.pax.gz (cpio, as PackageMaker's), a
@@ -52,6 +52,7 @@ def bundle(path, ident, version, title, description, root, location,
         "IFPkgFlagAllowBackRev": True,
         "IFPkgFlagAuthorizationAction": "RootAuthorization",
         "IFPkgFlagDefaultLocation": location,
+        "IFPkgFlagFollowLinks": True,
         "IFPkgFlagInstallFat": False,
         "IFPkgFlagIsRequired": False,
         "IFPkgFlagOverwritePermissions": False,
@@ -137,7 +138,7 @@ def main():
                    " ".join(c.get("args", []))))
         name = "UTMGuestKit-%s.pkg" % c["id"]
         bundle(os.path.join(pkgs, name), "%s.%s" % (ident, c["id"]), version,
-               c["title"], c["description"], empty, "/",
+               c["title"], c["description"], empty, kit_path,
                restart=c.get("restart", False), postflight=post)
         restart = restart or c.get("restart", False)
         complist.append({"IFPkgFlagPackageLocation": name,
@@ -155,8 +156,8 @@ def main():
         "CFBundleGetInfoString": "%s %s" % (spec["title"], version),
         "IFMajorVersion": int(major or 1), "IFMinorVersion": int(minor or 0),
         "IFPkgFlagAuthorizationAction": "RootAuthorization",
-        "IFPkgFlagComponentDirectory": "Contents/Packages",
-        "IFPkgFlagComponentList": complist,
+        "IFPkgFlagComponentDirectory": "./Contents/Packages",
+        "IFPkgFlagPackageList": complist,
         "IFPkgFlagRestartAction": "RequiredRestart" if restart else "NoRestart",
         "IFPkgFlagRootVolumeOnly": True,
         "IFPkgFormatVersion": 0.10000000149011612,
@@ -173,7 +174,12 @@ def main():
     if spec.get("conclusion"):
         open(os.path.join(r, "English.lproj", "ReadMe.txt"), "w").write(spec["conclusion"] + "\n")
 
-    # Check what Installer reads.
+    # Check what Installer reads. Without IFPkgFlagPackageList it takes the metapackage for a
+    # single package and fails with "could not extract files".
+    meta = plistlib.load(open(os.path.join(out, "Contents", "Info.plist"), "rb"))
+    sub = os.path.join(out, meta["IFPkgFlagComponentDirectory"])
+    listed = [x["IFPkgFlagPackageLocation"] for x in meta["IFPkgFlagPackageList"]]
+    assert sorted(listed) == sorted(os.listdir(sub)), listed
     for p in [out] + [os.path.join(pkgs, x) for x in os.listdir(pkgs)]:
         plistlib.load(open(os.path.join(p, "Contents", "Info.plist"), "rb"))
     for x in os.listdir(pkgs):
