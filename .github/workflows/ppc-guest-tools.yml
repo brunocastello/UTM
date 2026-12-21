@@ -35,6 +35,8 @@ jobs:
             guest-kit/intel/update-zoneinfo.sh
             guest-kit/intel/update-icu-tz.py
             guest-kit/intel/icu-zoneinfo-legacy.py
+            guest-kit/make-installer-legacy.py
+            guest-kit/installer/ppc.json
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with:
