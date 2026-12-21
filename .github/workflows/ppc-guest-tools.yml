@@ -55,6 +55,8 @@ jobs:
           gh run download "$RUN" -R brunocastello/QemuMacDrivers -n UTMClipboard -D "$RUNNER_TEMP/os9clip"
           find "$RUNNER_TEMP/os9gl" "$RUNNER_TEMP/os9rave" "$RUNNER_TEMP/os9clip" -type f
       - name: GuestTools.iso
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           ISO="$RUNNER_TEMP/iso"; mkdir -p "$ISO/Payload" "$RUNNER_TEMP/kit"
