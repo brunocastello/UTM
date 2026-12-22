@@ -52,6 +52,7 @@ jobs:
         env:
           KITS: ${{ inputs.kits || 'intel mojave' }}
           TLSFIX_DIR: ${{ runner.temp }}/tlsfix
+          GH_TOKEN: ${{ github.token }}   # the ICU tz release lookup
         run: |
           set -e
           OUT="$RUNNER_TEMP/kits"; mkdir -p "$OUT"
