@@ -30,10 +30,37 @@ index 000adac..cdd8c9a 100644
      // A short basename avoids IOSerialBSDClient's bounded device-name limit.
      // Discover the BSD suffix instead of depending on a specific port index.
 diff --git a/Source/tools/opengl-guest-agent.m b/Source/tools/opengl-guest-agent.m
-index f6c2b6c..06dd060 100644
+index f6c2b6c..a6d7ba2 100644
 --- a/Source/tools/opengl-guest-agent.m
 +++ b/Source/tools/opengl-guest-agent.m
-@@ -300,7 +300,16 @@ int main(int argc,char **argv) {@autoreleasepool {
+@@ -26,6 +26,26 @@
+ #include <crt_externs.h>
+ #include <sys/wait.h>
+ #endif
++#if UTM_PPC_GUEST
++#include <pthread.h>
++#import <IOKit/pwr_mgt/IOPMLib.h>
++#import <IOKit/IOMessage.h>
++// Apple16X50Serial stops delivering received data to an open port once the Mac has slept, and
++// read() below then never returns. Leave when the Mac has woken: launchd starts the agent again,
++// which opens the port anew.
++static io_connect_t gPowerRoot;
++static void PowerChanged(void *context,io_service_t service,natural_t type,void *argument){
++    if(type==kIOMessageCanSystemSleep||type==kIOMessageSystemWillSleep)IOAllowPowerChange(gPowerRoot,(long)argument);
++    else if(type==kIOMessageSystemHasPoweredOn)_exit(75);
++}
++static void *WatchPower(void *context){
++    IONotificationPortRef port=NULL;io_object_t notifier=0;
++    gPowerRoot=IORegisterForSystemPower(NULL,&port,PowerChanged,&notifier);
++    if(!gPowerRoot){fputs("System power notifications are not available.\n",stderr);return NULL;}
++    CFRunLoopAddSource(CFRunLoopGetCurrent(),IONotificationPortGetRunLoopSource(port),kCFRunLoopDefaultMode);
++    CFRunLoopRun();return NULL;
++}
++#endif
+ static BOOL WriteAll(int fd,const void *data,size_t size);
+ // One cold-path diagnostic per failed process, never per request/frame or
+ // inside the blocking UART read loop. launchd owns the root-only log path.
+@@ -300,7 +320,16 @@ int main(int argc,char **argv) {@autoreleasepool {
  #if VIM_RECOVERY_CONTROL
      startService=argc==2&&!strcmp(argv[1],"--start-recovery-service");
  #endif
@@ -51,12 +78,16 @@ index f6c2b6c..06dd060 100644
      NSString *version=[[NSDictionary dictionaryWithContentsOfFile:@"/System/Library/CoreServices/SystemVersion.plist"] objectForKey:@"ProductVersion"];
      // Do not allow this guest root service to be run on a host/reference Mac.
  #if VIM_RECOVERY_CONTROL
-@@ -338,7 +347,7 @@ int main(int argc,char **argv) {@autoreleasepool {
+@@ -338,7 +367,11 @@ int main(int argc,char **argv) {@autoreleasepool {
      attributes.c_cflag&=~(CCTS_OFLOW|CRTS_IFLOW);attributes.c_cc[VMIN]=1;attributes.c_cc[VTIME]=0;
      if(tcsetattr(fd,TCSANOW,&attributes))return StartupError("serial callout configuration",69);
      // The callout and dial-in paths alias the same UART. Protect both.
 -    if(chown("/dev/tty.serial2",0,0)||chmod("/dev/tty.serial2",0600))return StartupError("serial dial-in permissions",69);
 +    if(chown(UTM_AGENT_DIALIN,0,0)||chmod(UTM_AGENT_DIALIN,0600))return StartupError("serial dial-in permissions",69);
++#if UTM_PPC_GUEST
++    pthread_t power;
++    if(pthread_create(&power,NULL,WatchPower,NULL))fputs("The wake watcher could not start.\n",stderr);
++#endif
      NSMutableData *pending=[NSMutableData data];NSMutableDictionary *tasks=[NSMutableDictionary dictionary],*files=[NSMutableDictionary dictionary];
      for(;;){@autoreleasepool {
          unsigned char bytes[4096];ssize_t count=read(fd,bytes,sizeof(bytes));
