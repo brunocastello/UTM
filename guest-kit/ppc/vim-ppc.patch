@@ -1,5 +1,5 @@
 diff --git a/Source/tools/guest-clipboard.m b/Source/tools/guest-clipboard.m
-index 000adac..a227242 100644
+index 000adac..9056c0d 100644
 --- a/Source/tools/guest-clipboard.m
 +++ b/Source/tools/guest-clipboard.m
 @@ -21,6 +21,9 @@
@@ -75,7 +75,19 @@ index 000adac..a227242 100644
  #else
      if(!VIMOpenGLGuestForSystemVersion(release))return 77;
  #endif
-@@ -213,6 +250,17 @@ static int Provision(NSString *path) {
+@@ -160,6 +197,11 @@ static int Provision(NSString *path) {
+         ]||![user isKindOfClass:NSNumber.class]||(!powerOnly&&user.unsignedIntValue<501)||
+        ![token isKindOfClass:NSString.class]||token.length!=64||[token rangeOfCharacterFromSet:[[NSCharacterSet characterSetWithCharactersInString:@"0123456789abcdef"] invertedSet]].location!=NSNotFound)return 65;
+     struct stat console={0};if(!powerOnly&&(stat("/dev/console",&console)||console.st_uid!=user.unsignedIntValue))return 75;
++#if UTM_PPC_GUEST
++    // The host asks as soon as somebody logs in, before the Finder both ways into the session need
++    // is up, and asks again only a minute after a failure: wait for the Finder here.
++    int wait;for(wait=0;wait<60&&!ConsoleFinderPID(user.unsignedIntValue);wait++)sleep(1);
++#endif
+     // Metadata is not tied to a logged-in user: locks/logout can leave console
+     // UID 0. A fixed unprivileged system account observes IOKit, never AppKit
+     // pasteboards. Root is used only for the existing one-shot provisioning.
+@@ -213,6 +255,17 @@ static int Provision(NSString *path) {
      if(powerOnly)return 75;
      // Tiger's native child enters the real console bootstrap port and
      // permanently drops root before invoking its original launchctl.
@@ -93,7 +105,7 @@ index 000adac..a227242 100644
      LaunchControl(@[@"unload",jobPath]);
  #else
      NSString *finder=ConsoleFinderPID(owner);if(!finder||powerOnly)return 75;
-@@ -250,6 +298,9 @@ static int Provision(NSString *path) {
+@@ -250,6 +303,9 @@ static int Provision(NSString *path) {
         chown(dialin.fileSystemRepresentation,owner,group)||chmod(dialin.fileSystemRepresentation,0600))return 77;
  #ifdef VIM_OPENGL_GUEST
  #if __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ < 1050
@@ -103,7 +115,28 @@ index 000adac..a227242 100644
      return LaunchControl(@[@"load",jobPath])==0?0:69;
  #else
      return LaunchControl([aqua arrayByAddingObjectsFromArray:@[@"load",@"-S",@"Aqua",jobPath]])==0?0:69;
-@@ -645,6 +696,21 @@ int main(int argc,const char **argv){@autoreleasepool {
+@@ -497,6 +553,10 @@ static BOOL ActiveConsoleUser(void) {
+     // a fast-user switch must not apply host text to the old user's pasteboard.
+     if(!self.displayPowerOnly&&!ActiveConsoleUser()){[self stop];return;}
+     if(!self.authenticated) {
++#if UTM_PPC_GUEST
++        // Input for an earlier helper can still come before the answer to our hello (see main()).
++        if(![[message objectForKey:@"type"] isEqual:@"ready"])return;
++#endif
+         if(![[message objectForKey:@"type"] isEqual:@"ready"]||![[message objectForKey:@"protocol"] isEqual:@2]){[self stop];return;}
+         self.authenticated=YES;
+         self.lastHeartbeat=ClipboardUptime();
+@@ -547,6 +607,9 @@ static BOOL ActiveConsoleUser(void) {
+             NSData *line=[self.incoming subdataWithRange:NSMakeRange(0,length)];
+             [self.incoming replaceBytesInRange:NSMakeRange(0,length+1) withBytes:NULL length:0];
+             id message=[NSJSONSerialization JSONObjectWithData:line options:0 error:NULL];
++#if UTM_PPC_GUEST
++            if(!self.authenticated&&![message isKindOfClass:NSDictionary.class])continue; // cut-off old input
++#endif
+             if(![message isKindOfClass:NSDictionary.class]){[self stop];return;}[self receive:message];
+         }
+     }
+@@ -645,6 +708,22 @@ int main(int argc,const char **argv){@autoreleasepool {
  #endif
      if(tcsetattr(agent.descriptor,TCSANOW,&settings))return 69;
  #if __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ < 1060
@@ -111,6 +144,7 @@ index 000adac..a227242 100644
 +    // The host cannot see a serial port close: what it sent to an earlier helper (a ping, after the
 +    // guest restarted) is still queued, and would end this connection as a protocol error, every
 +    // time. The host sends nothing before our hello, so all input up to here is old: drop it.
++    // QEMU may hold some back until the host sends again, so receive: skips what precedes "ready".
 +    for(;;){
 +        fd_set reads;FD_ZERO(&reads);FD_SET(agent.descriptor,&reads);
 +        struct timeval quiet={0,500000};
