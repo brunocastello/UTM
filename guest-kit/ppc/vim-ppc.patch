@@ -1,5 +1,5 @@
 diff --git a/Source/tools/guest-clipboard.m b/Source/tools/guest-clipboard.m
-index 000adac..5b5089a 100644
+index 000adac..a227242 100644
 --- a/Source/tools/guest-clipboard.m
 +++ b/Source/tools/guest-clipboard.m
 @@ -21,6 +21,9 @@
@@ -103,6 +103,28 @@ index 000adac..5b5089a 100644
      return LaunchControl(@[@"load",jobPath])==0?0:69;
  #else
      return LaunchControl([aqua arrayByAddingObjectsFromArray:@[@"load",@"-S",@"Aqua",jobPath]])==0?0:69;
+@@ -645,6 +696,21 @@ int main(int argc,const char **argv){@autoreleasepool {
+ #endif
+     if(tcsetattr(agent.descriptor,TCSANOW,&settings))return 69;
+ #if __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ < 1060
++#if UTM_PPC_GUEST
++    // The host cannot see a serial port close: what it sent to an earlier helper (a ping, after the
++    // guest restarted) is still queued, and would end this connection as a protocol error, every
++    // time. The host sends nothing before our hello, so all input up to here is old: drop it.
++    for(;;){
++        fd_set reads;FD_ZERO(&reads);FD_SET(agent.descriptor,&reads);
++        struct timeval quiet={0,500000};
++        int ready=select(agent.descriptor+1,&reads,NULL,NULL,&quiet);
++        if(ready<0){if(errno==EINTR)continue;return 69;}
++        if(!ready)break;
++        char old[4096];ssize_t n=read(agent.descriptor,old,sizeof(old));
++        if(n==0||(n<0&&errno!=EINTR&&errno!=EAGAIN))return 69;
++    }
++    agent.deadline=[NSDate dateWithTimeIntervalSinceNow:10];
++#endif
+     // Leopard has no dispatch sources, including for the private PTY fixture.
+     if(![agent startSerialReadiness])return 69;
+ #else
 diff --git a/Source/tools/opengl-guest-agent.m b/Source/tools/opengl-guest-agent.m
 index f6c2b6c..a6d7ba2 100644
 --- a/Source/tools/opengl-guest-agent.m
