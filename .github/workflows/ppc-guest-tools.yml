@@ -68,6 +68,7 @@ jobs:
           cp -R "$RUNNER_TEMP/tools/Ptolemy Video.component" "$ISO/Payload/"
           chmod 755 "$ISO/Payload/Ptolemy Video.component/Contents/MacOS/Ptolemy Video"
           cp guest-kit/ppc/install.command "$ISO/Install.command"; chmod 755 "$ISO/Install.command"
+          cp guest-kit/ppc/update-16x50.py "$ISO/"
           cp guest-kit/ppc/README.md "$ISO/ReadMe.md"
           # Current time zone rules (Brazil without daylight saving time): the Intel kit's step
           mkdir -p "$RUNNER_TEMP/tz"; ./guest-kit/intel/build-tz-data.sh "$ISO" "$RUNNER_TEMP/tz" python3
