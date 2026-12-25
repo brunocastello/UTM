@@ -1337,6 +1337,8 @@ fi
 
 if [ -n "$QEMU_ONLY" ]; then
     # QEMU and the pieces tied to it again, over the libraries of an earlier build
+    export PATH="$PREFIX/host/bin:$PATH"
+    export PKG_CONFIG="$PREFIX/host/bin/pkg-config"
     build_vim_hybrid_hypervisor
     build $QEMU_DIR --cross-prefix="" $QEMU_PLATFORM_BUILD_FLAGS $QEMU_DEBUG_FLAGS $HVDBT_BUILD_FLAGS
     build_vim_passthrough_opengl
