@@ -12,6 +12,9 @@ on:
       qemu_ref:
         description: QEMU fork branch to build
         default: port-11.2
+      sysroot_run:
+        description: Run whose built libraries are reused, so that only QEMU and the app are built (~25 min)
+        default: ''
 
 jobs:
   build-macos:
@@ -60,6 +63,7 @@ jobs:
       # patient retries. download() in build_dependencies.sh skips files that
       # already exist in the build directory.
       - name: Pre-fetch flaky gstreamer tarballs
+        if: ${{ !inputs.sysroot_run }}
         working-directory: UTM
         run: |
           source patches/sources
@@ -73,9 +77,18 @@ jobs:
             [ -s "$dir/$(basename "$url")" ] || exit 1
           done
 
+      - name: Libraries of an earlier build
+        if: ${{ inputs.sysroot_run }}
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh run download ${{ inputs.sysroot_run }} -R "$GITHUB_REPOSITORY" -n sysroot-macOS-${{ matrix.arch }}
+          tar -C UTM -xzf sysroot.tgz
+          rm sysroot.tgz
+
       - name: Build dependencies (using patched QEMU)
         working-directory: UTM
         run: |
+          export QEMU_ONLY="${{ inputs.sysroot_run }}"
           ./scripts/build_dependencies.sh \
             -p macos \
             -a ${{ matrix.arch }} \

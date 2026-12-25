@@ -1335,6 +1335,15 @@ if [ ! -f "$BUILD_DIR/BUILD_SUCCESS" ]; then
     fi
 fi
 
+if [ -n "$QEMU_ONLY" ]; then
+    # QEMU and the pieces tied to it again, over the libraries of an earlier build
+    build_vim_hybrid_hypervisor
+    build $QEMU_DIR --cross-prefix="" $QEMU_PLATFORM_BUILD_FLAGS $QEMU_DEBUG_FLAGS $HVDBT_BUILD_FLAGS
+    build_vim_passthrough_opengl
+    fixup_all
+    exit 0
+fi
+
 if [ -z "$REBUILD" ]; then
     download_all
 fi
