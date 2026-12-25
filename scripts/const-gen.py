@@ -22,7 +22,6 @@ TARGETS = [
     Name("loongarch64", "LoongArch64"),
     Name("m68k", "m68k"),
     Name("microblaze", "Microblaze"),
-    Name("microblazeel", "Microblaze (Little Endian)"),
     Name("mips", "MIPS"),
     Name("mipsel", "MIPS (Little Endian)"),
     Name("mips64", "MIPS64"),

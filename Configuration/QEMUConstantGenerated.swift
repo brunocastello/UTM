@@ -28,7 +28,6 @@ enum QEMUArchitecture: String, CaseIterable, QEMUConstant {
     case loongarch64
     case m68k
     case microblaze
-    case microblazeel
     case mips
     case mipsel
     case mips64
@@ -60,7 +59,6 @@ enum QEMUArchitecture: String, CaseIterable, QEMUConstant {
         case .loongarch64: return "LoongArch64"
         case .m68k: return "m68k"
         case .microblaze: return "Microblaze"
-        case .microblazeel: return "Microblaze (Little Endian)"
         case .mips: return "MIPS"
         case .mipsel: return "MIPS (Little Endian)"
         case .mips64: return "MIPS64"
@@ -689,18 +687,6 @@ enum QEMUCPU_m68k: String, CaseIterable, QEMUCPU {
 }
 
 enum QEMUCPU_microblaze: String, CaseIterable, QEMUCPU {
-    case `default` = "default"
-    case microblaze_cpu = "microblaze-cpu"
-
-    var prettyValue: String {
-        switch self {
-        case .`default`: return NSLocalizedString("Default", comment: "QEMUConstantGenerated")
-        case .microblaze_cpu: return "microblaze-cpu"
-        }
-    }
-}
-
-enum QEMUCPU_microblazeel: String, CaseIterable, QEMUCPU {
     case `default` = "default"
     case microblaze_cpu = "microblaze-cpu"
 
@@ -4146,8 +4132,6 @@ typealias QEMUCPUFlag_m68k = AnyQEMUConstant
 
 typealias QEMUCPUFlag_microblaze = AnyQEMUConstant
 
-typealias QEMUCPUFlag_microblazeel = AnyQEMUConstant
-
 typealias QEMUCPUFlag_mips = AnyQEMUConstant
 
 typealias QEMUCPUFlag_mipsel = AnyQEMUConstant
@@ -5770,26 +5754,6 @@ enum QEMUTarget_microblaze: String, CaseIterable, QEMUTarget {
     }
 }
 
-enum QEMUTarget_microblazeel: String, CaseIterable, QEMUTarget {
-    case petalogix_s3adsp1800 = "petalogix-s3adsp1800"
-    case petalogix_ml605 = "petalogix-ml605"
-    case xlnx_zynqmp_pmu = "xlnx-zynqmp-pmu"
-    case none
-
-    static var `default`: QEMUTarget_microblazeel {
-        .petalogix_s3adsp1800
-    }
-
-    var prettyValue: String {
-        switch self {
-        case .petalogix_s3adsp1800: return "PetaLogix linux refdesign for xilinx Spartan 3ADSP1800 (default) (petalogix-s3adsp1800)"
-        case .petalogix_ml605: return "PetaLogix linux refdesign for xilinx ml605 (little endian) (petalogix-ml605)"
-        case .xlnx_zynqmp_pmu: return "Xilinx ZynqMP PMU machine (little endian) (xlnx-zynqmp-pmu)"
-        case .none: return "empty machine (none)"
-        }
-    }
-}
-
 enum QEMUTarget_mips: String, CaseIterable, QEMUTarget {
     case mipssim
     case malta
@@ -6699,8 +6663,6 @@ enum QEMUDisplayDevice_m68k: String, CaseIterable, QEMUDisplayDevice {
 }
 
 typealias QEMUDisplayDevice_microblaze = AnyQEMUConstant
-
-typealias QEMUDisplayDevice_microblazeel = AnyQEMUConstant
 
 enum QEMUDisplayDevice_mips: String, CaseIterable, QEMUDisplayDevice {
     case cirrus_vga = "cirrus-vga"
@@ -7619,8 +7581,6 @@ enum QEMUNetworkDevice_m68k: String, CaseIterable, QEMUNetworkDevice {
 }
 
 typealias QEMUNetworkDevice_microblaze = AnyQEMUConstant
-
-typealias QEMUNetworkDevice_microblazeel = AnyQEMUConstant
 
 enum QEMUNetworkDevice_mips: String, CaseIterable, QEMUNetworkDevice {
     case e1000
@@ -8802,8 +8762,6 @@ enum QEMUSoundDevice_m68k: String, CaseIterable, QEMUSoundDevice {
 
 typealias QEMUSoundDevice_microblaze = AnyQEMUConstant
 
-typealias QEMUSoundDevice_microblazeel = AnyQEMUConstant
-
 enum QEMUSoundDevice_mips: String, CaseIterable, QEMUSoundDevice {
     case sb16
     case cs4231a
@@ -9418,8 +9376,6 @@ enum QEMUSerialDevice_m68k: String, CaseIterable, QEMUSerialDevice {
 
 typealias QEMUSerialDevice_microblaze = AnyQEMUConstant
 
-typealias QEMUSerialDevice_microblazeel = AnyQEMUConstant
-
 enum QEMUSerialDevice_mips: String, CaseIterable, QEMUSerialDevice {
     case isa_serial = "isa-serial"
     case pci_serial = "pci-serial"
@@ -9870,7 +9826,6 @@ extension QEMUArchitecture {
         case .loongarch64: return QEMUCPU_loongarch64.self
         case .m68k: return QEMUCPU_m68k.self
         case .microblaze: return QEMUCPU_microblaze.self
-        case .microblazeel: return QEMUCPU_microblazeel.self
         case .mips: return QEMUCPU_mips.self
         case .mipsel: return QEMUCPU_mipsel.self
         case .mips64: return QEMUCPU_mips64.self
@@ -9904,7 +9859,6 @@ extension QEMUArchitecture {
         case .loongarch64: return QEMUCPUFlag_loongarch64.self
         case .m68k: return QEMUCPUFlag_m68k.self
         case .microblaze: return QEMUCPUFlag_microblaze.self
-        case .microblazeel: return QEMUCPUFlag_microblazeel.self
         case .mips: return QEMUCPUFlag_mips.self
         case .mipsel: return QEMUCPUFlag_mipsel.self
         case .mips64: return QEMUCPUFlag_mips64.self
@@ -9938,7 +9892,6 @@ extension QEMUArchitecture {
         case .loongarch64: return QEMUTarget_loongarch64.self
         case .m68k: return QEMUTarget_m68k.self
         case .microblaze: return QEMUTarget_microblaze.self
-        case .microblazeel: return QEMUTarget_microblazeel.self
         case .mips: return QEMUTarget_mips.self
         case .mipsel: return QEMUTarget_mipsel.self
         case .mips64: return QEMUTarget_mips64.self
@@ -9972,7 +9925,6 @@ extension QEMUArchitecture {
         case .loongarch64: return QEMUDisplayDevice_loongarch64.self
         case .m68k: return QEMUDisplayDevice_m68k.self
         case .microblaze: return QEMUDisplayDevice_microblaze.self
-        case .microblazeel: return QEMUDisplayDevice_microblazeel.self
         case .mips: return QEMUDisplayDevice_mips.self
         case .mipsel: return QEMUDisplayDevice_mipsel.self
         case .mips64: return QEMUDisplayDevice_mips64.self
@@ -10006,7 +9958,6 @@ extension QEMUArchitecture {
         case .loongarch64: return QEMUNetworkDevice_loongarch64.self
         case .m68k: return QEMUNetworkDevice_m68k.self
         case .microblaze: return QEMUNetworkDevice_microblaze.self
-        case .microblazeel: return QEMUNetworkDevice_microblazeel.self
         case .mips: return QEMUNetworkDevice_mips.self
         case .mipsel: return QEMUNetworkDevice_mipsel.self
         case .mips64: return QEMUNetworkDevice_mips64.self
@@ -10040,7 +9991,6 @@ extension QEMUArchitecture {
         case .loongarch64: return QEMUSoundDevice_loongarch64.self
         case .m68k: return QEMUSoundDevice_m68k.self
         case .microblaze: return QEMUSoundDevice_microblaze.self
-        case .microblazeel: return QEMUSoundDevice_microblazeel.self
         case .mips: return QEMUSoundDevice_mips.self
         case .mipsel: return QEMUSoundDevice_mipsel.self
         case .mips64: return QEMUSoundDevice_mips64.self
@@ -10074,7 +10024,6 @@ extension QEMUArchitecture {
         case .loongarch64: return QEMUSerialDevice_loongarch64.self
         case .m68k: return QEMUSerialDevice_m68k.self
         case .microblaze: return QEMUSerialDevice_microblaze.self
-        case .microblazeel: return QEMUSerialDevice_microblazeel.self
         case .mips: return QEMUSerialDevice_mips.self
         case .mipsel: return QEMUSerialDevice_mipsel.self
         case .mips64: return QEMUSerialDevice_mips64.self
@@ -10098,5 +10047,4 @@ extension QEMUArchitecture {
     }
 
 }
-
 
