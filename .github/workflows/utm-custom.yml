@@ -2,7 +2,7 @@ name: UTM custom build
 
 # A full UTM build takes ~1.5 h: runs on manual dispatch, or on a push to
 # utm-custom or r300 only when this workflow file itself changes.
-# Last build asked for: 2026-12-19, QEMU intel-vim-23 at f299663170 (usb-tablet: pen comes into range before each press, so Photoshop sees proximity after boot).
+# Last build asked for: 2026-12-25, QEMU port-11.2 (everything on QEMU 11.2).
 on:
   push:
     branches: [ utm-custom, r300 ]
@@ -11,7 +11,7 @@ on:
     inputs:
       qemu_ref:
         description: QEMU fork branch to build
-        default: intel-vim-23
+        default: port-11.2
 
 jobs:
   build-macos:
@@ -31,7 +31,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ${{ github.repository_owner }}/qemu
-          ref: ${{ inputs.qemu_ref || 'intel-vim-23' }}
+          ref: ${{ inputs.qemu_ref || 'port-11.2' }}
           submodules: recursive
           path: qemu-patched
 
@@ -54,7 +54,7 @@ jobs:
           rm -f /usr/local/lib/pkgconfig/*.pc
 
       - name: Python packages
-        run: pip3 install --break-system-packages --user six pyparsing pyyaml setuptools distlib mako
+        run: pip3 install --break-system-packages --user six pyparsing pyyaml setuptools wheel distlib mako
 
       # gstreamer.freedesktop.org intermittently returns 503; pre-fetch with
       # patient retries. download() in build_dependencies.sh skips files that
@@ -80,6 +80,21 @@ jobs:
             -p macos \
             -a ${{ matrix.arch }} \
             -q "$GITHUB_WORKSPACE/qemu-patched"
+
+      # For the next update of Configuration/QEMUConstantGenerated.swift
+      - name: Generate the QEMU constants
+        continue-on-error: true
+        working-directory: UTM
+        run: |
+          python3 scripts/const-gen.py "$GITHUB_WORKSPACE/qemu-patched/build" > "$RUNNER_TEMP/QEMUConstantGenerated.swift"
+          diff "$RUNNER_TEMP/QEMUConstantGenerated.swift" Configuration/QEMUConstantGenerated.swift || true
+
+      - name: Upload the QEMU constants
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: QEMUConstantGenerated
+          path: ${{ runner.temp }}/QEMUConstantGenerated.swift
 
       # The app is compiled after ~1 h of dependencies: keep them, so that an
       # app error does not cost that hour again.
@@ -109,5 +124,5 @@ jobs:
       - name: Upload xcarchive
         uses: actions/upload-artifact@v4
         with:
-          name: UTM-macos-${{ matrix.arch }}-${{ inputs.qemu_ref || 'intel-vim-23' }}
+          name: UTM-macos-${{ matrix.arch }}-${{ inputs.qemu_ref || 'port-11.2' }}
           path: UTM.xcarchive.tgz
