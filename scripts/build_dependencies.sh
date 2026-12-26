@@ -991,6 +991,11 @@ build_vim_hybrid_hypervisor () {
     fi
     echo "${GREEN}Building Hybrid Hypervisor engine...${NC}"
     fetch_vim_sources
+    # Xcode 26 gives up on two long constant expressions; the same values, worked out
+    sed -i '' 's/^ *16 | 16 << 16 | 3 << 12 .* | ips << 32 | 1 << 36$/            0x10b5103510 | (ips << 32)/' \
+        "$VIM_DIR/Source/HybridHypervisor/Sources/Engine/Engine.swift"
+    sed -i '' 's/^ *1 << 4 | 1 << 5 | 1 << 6 | 1 << 8 .* | 1 << 26$/                0x708a170/' \
+        "$VIM_DIR/Source/HybridHypervisor/Sources/Engine/FlatGuest.swift"
     # VIM's build.sh targets arm64-apple-macosx11.0 itself; keep our cross flags out
     env -u CFLAGS -u CPPFLAGS -u CXXFLAGS -u OBJCFLAGS -u LDFLAGS -u CC -u CXX -u OBJCC \
         zsh "$VIM_DIR/Source/HybridHypervisor/build.sh" release --library-only
