@@ -54,7 +54,7 @@ jobs:
           done
           # The libraries alone build with Xcode 26
           if [ "${{ inputs.app }}" = false ]; then
-            sudo xcode-select -s /Applications/Xcode_26.6.app; xcodebuild -version; exit 0
+            sudo xcode-select -s "$(ls -d /Applications/Xcode_26.[0-9].app | tail -1)"; xcodebuild -version; exit 0
           fi
           ls -d /Applications/Xcode*; echo "no Xcode 27 here"; exit 1
 
