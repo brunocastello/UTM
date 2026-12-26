@@ -18,6 +18,10 @@ on:
       runner:
         description: Machine label
         default: xcode-27
+      app:
+        description: Build the app too (needs Xcode 27); without it the run stops at the libraries
+        type: boolean
+        default: true
 
 jobs:
   build-macos:
@@ -48,6 +52,10 @@ jobs:
             v=$(defaults read "$x/Contents/Info" CFBundleShortVersionString 2>/dev/null || true)
             if [[ "$v" == 27* ]]; then sudo xcode-select -s "$x"; xcodebuild -version; exit 0; fi
           done
+          # The libraries alone build with Xcode 26
+          if [ "${{ inputs.app }}" = false ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app; xcodebuild -version; exit 0
+          fi
           ls -d /Applications/Xcode*; echo "no Xcode 27 here"; exit 1
 
       # Xcode 27 ships without the Metal toolchain; ANGLE needs it.
@@ -132,6 +140,7 @@ jobs:
           retention-days: 3
 
       - name: Build UTM
+        if: ${{ inputs.app != false }}
         working-directory: UTM
         run: |
           ./scripts/build_utm.sh \
@@ -143,6 +152,7 @@ jobs:
           tar -acf UTM.xcarchive.tgz UTM.xcarchive
 
       - name: Upload xcarchive
+        if: ${{ inputs.app != false }}
         uses: actions/upload-artifact@v4
         with:
           name: UTM-macos-${{ matrix.arch }}-${{ inputs.qemu_ref || 'port-11.2' }}
