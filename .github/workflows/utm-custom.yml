@@ -15,11 +15,14 @@ on:
       sysroot_run:
         description: Run whose built libraries are reused, so that only QEMU and the app are built (~25 min)
         default: ''
+      runner:
+        description: Machine label
+        default: xcode-27
 
 jobs:
   build-macos:
     name: Build UTM macOS (patched QEMU)
-    runs-on: xcode-27
+    runs-on: ${{ inputs.runner || 'xcode-27' }}
     strategy:
       matrix:
         arch: [arm64]
@@ -40,7 +43,12 @@ jobs:
 
       - name: Select Xcode
         run: |
-          [[ "$(xcode-select -p)" == /Applications/Xcode.app* ]] || sudo xcode-select -s /Applications/Xcode.app
+          # The app uses macOS 27 API, so it needs Xcode 27
+          for x in /Applications/Xcode.app /Applications/Xcode_27*.app; do
+            v=$(defaults read "$x/Contents/Info" CFBundleShortVersionString 2>/dev/null || true)
+            if [[ "$v" == 27* ]]; then sudo xcode-select -s "$x"; xcodebuild -version; exit 0; fi
+          done
+          ls -d /Applications/Xcode*; echo "no Xcode 27 here"; exit 1
 
       # Xcode 27 ships without the Metal toolchain; ANGLE needs it.
       - name: Install Metal toolchain
